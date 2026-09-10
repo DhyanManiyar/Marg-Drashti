@@ -1,0 +1,138 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import 'tailwindcss';
+
+@theme inline {
+  --color-bg: #FFFFFF;
+  --color-surface: #F4F5F7;
+  --color-surface-2: #ECEEF2;
+  --color-border: #E0E3EA;
+  --color-border-strong: #C8CDD9;
+  --color-navy: #0C1829;
+  --color-navy-mid: #1E2E47;
+  --color-text: #0C1829;
+  --color-text-muted: #5C6880;
+  --color-text-subtle: #8C96AA;
+  --color-blue: #2455E8;
+  --color-blue-light: #EEF2FD;
+  --color-blue-mid: #4A72F0;
+  --color-red: #DC2626;
+  --color-red-light: #FEF2F2;
+  --color-amber: #B45309;
+  --color-amber-light: #FFFBEB;
+  --color-green: #15803D;
+  --color-green-light: #F0FDF4;
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Menlo', monospace;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-strong);
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-subtle);
+}
+
+/* Mono class */
+.font-mono {
+  font-family: var(--font-mono) !important;
+}
+
+/* Smooth transitions */
+* {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #F4F5F7 25%, #E8EAEF 50%, #F4F5F7 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Leaflet popup font fix */
+.leaflet-popup-content-wrapper {
+  font-family: var(--font-sans) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 20px rgba(12,24,41,0.10) !important;
+  border: 1px solid #E0E3EA !important;
+  padding: 0 !important;
+}
+.leaflet-popup-content {
+  margin: 0 !important;
+  padding: 12px 14px !important;
+}
+.leaflet-popup-tip-container {
+  display: none !important;
+}
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+}
+.leaflet-control-zoom a {
+  font-family: var(--font-sans) !important;
+  border-radius: 4px !important;
+}
+.leaflet-control-attribution {
+  font-family: var(--font-sans) !important;
+  font-size: 9px !important;
+}
+.leaflet-popup-close-button {
+  display: none !important;
+}
+/* Ensure Leaflet renders above static content but below our overlays */
+.leaflet-pane {
+  z-index: 4 !important;
+}
+.leaflet-top, .leaflet-bottom {
+  z-index: 5 !important;
+}
+
+button:focus-visible {
+  outline: 2px solid #2455E8;
+  outline-offset: 2px;
+}
+
+input:focus-visible {
+  outline: none;
+}
+

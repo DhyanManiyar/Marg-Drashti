@@ -1,0 +1,14 @@
+{
+  "description": "Enables city-wide vehicle tracking and traffic intelligence to enhance urban mobility and safety for government and public sector agencies.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "title": "Marg Drashti | AI Traffic Intelligence & ANPR Platform",
+  "icons": {
+    "icon": "/favicon.svg"
+  }
+}

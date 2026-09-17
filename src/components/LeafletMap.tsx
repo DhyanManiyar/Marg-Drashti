@@ -1,7 +1,7 @@
 import { useEffect, useRef, useCallback } from "react";
-import { MapContainer, TileLayer, CircleMarker, Polyline, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, CircleMarker, Polyline, Popup, useMap, Polygon } from "react-leaflet";
 import L from "leaflet";
-import { CAMERAS, CAMERA_DENSITY, type Camera } from "../data/mock";
+import { CAMERAS, CAMERA_DENSITY, type Camera, type AhmedabadArea } from "../data/mock";
 
 const AHM_CENTER: [number, number] = [23.0225, 72.5695];
 
@@ -16,6 +16,8 @@ interface LeafletMapProps {
   heatmapMode?: HeatmapMode;
   selectedPlate?: string;
   vehicleInfo?: { make: string; color: string; blacklisted: boolean } | null;
+  selectedArea?: AhmedabadArea | null;
+  showHeatmap?: boolean;
 }
 
 // Realistic Ahmedabad road corridor heat points (strictly along highways and arterial roads, zero water intersection)
@@ -274,6 +276,22 @@ function FitBounds({ points }: { points: [number, number][] }) {
   return null;
 }
 
+function MapAreaController({ selectedArea }: { selectedArea?: AhmedabadArea | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (selectedArea) {
+      map.flyToBounds(selectedArea.bounds, {
+        padding: [40, 40],
+        maxZoom: 15,
+        duration: 1.2,
+      });
+    } else {
+      map.flyTo(AHM_CENTER, 12, { duration: 1.2 });
+    }
+  }, [selectedArea, map]);
+  return null;
+}
+
 export default function LeafletMap({
   mode = "live",
   trajectoryHops = [],
@@ -281,6 +299,8 @@ export default function LeafletMap({
   onCameraClick,
   showDensity = false,
   heatmapMode = "off",
+  selectedArea = null,
+  showHeatmap = true,
 }: LeafletMapProps) {
   const camMap = Object.fromEntries(CAMERAS.map(c => [c.id, c]));
   const trajectoryIds = new Set(trajectoryHops.map(h => h.cameraId));
@@ -327,11 +347,71 @@ export default function LeafletMap({
         maxZoom={19}
       />
 
+      {/* Map controller to fly/zoom to selected area */}
+      <MapAreaController selectedArea={selectedArea} />
+
       {/* High-fidelity Canvas Heatmap Layer */}
       {heatmapMode !== "off" && <HeatmapCanvas heatmapMode={heatmapMode} />}
 
-      {/* Legacy density circles (analytics mode) */}
-      {showDensity && heatmapMode === "off" && CAMERAS.map(cam => {
+      {/* Selected Area Polygon Boundary */}
+      {selectedArea && (
+        <Polygon
+          positions={selectedArea.polygonCoords}
+          pathOptions={{
+            color: selectedArea.congestionIndex >= 80 ? "#DC2626" : selectedArea.congestionIndex >= 65 ? "#EA580C" : "#2563EB",
+            fillColor: selectedArea.congestionIndex >= 80 ? "#EF4444" : selectedArea.congestionIndex >= 65 ? "#F97316" : "#3B82F6",
+            fillOpacity: 0.16,
+            weight: 2.5,
+            dashArray: "6, 6",
+          }}
+        />
+      )}
+
+      {/* Targeted Area Thermal Congestion Heatmap Layers */}
+      {selectedArea && showHeatmap && (
+        <>
+          {/* Broad sector ambient thermal field */}
+          <CircleMarker
+            center={selectedArea.center}
+            radius={75}
+            pathOptions={{
+              color: "transparent",
+              fillColor: selectedArea.congestionIndex >= 80 ? "#DC2626" : selectedArea.congestionIndex >= 65 ? "#EA580C" : "#F59E0B",
+              fillOpacity: 0.32,
+            }}
+          />
+          {/* Intense core chokepoint hotspot */}
+          <CircleMarker
+            center={selectedArea.center}
+            radius={45}
+            pathOptions={{
+              color: "transparent",
+              fillColor: selectedArea.congestionIndex >= 80 ? "#991B1B" : selectedArea.congestionIndex >= 65 ? "#C2410C" : "#D97706",
+              fillOpacity: 0.58,
+            }}
+          />
+          {/* Hotspots over cameras in the selected area */}
+          {selectedArea.cameraIds.map(camId => {
+            const c = CAMERAS.find(cam => cam.id === camId);
+            if (!c) return null;
+            return (
+              <CircleMarker
+                key={c.id + "-heat"}
+                center={[c.lat, c.lng]}
+                radius={32}
+                pathOptions={{
+                  color: "transparent",
+                  fillColor: selectedArea.congestionIndex >= 80 ? "#EF4444" : "#F97316",
+                  fillOpacity: 0.62,
+                }}
+              />
+            );
+          })}
+        </>
+      )}
+
+      {/* Legacy density circles (analytics mode when no specific area is selected) */}
+      {showDensity && !selectedArea && heatmapMode === "off" && CAMERAS.map(cam => {
         const d = CAMERA_DENSITY[cam.id] ?? 0;
         if (d === 0) return null;
         return (

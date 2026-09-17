@@ -4,8 +4,8 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, PieChart, Pie, Cell,
 } from "recharts";
 import LeafletMap from "../components/LeafletMap";
-import { HOURLY_TRAFFIC, WEEKLY_TREND, OD_FLOWS, CAMERAS, CAMERA_DENSITY, getCameraById } from "../data/mock";
-import { TrendingUp, TrendingDown, Activity, AlertTriangle, ArrowRight, Clock, Car, Gauge } from "lucide-react";
+import { HOURLY_TRAFFIC, WEEKLY_TREND, OD_FLOWS, CAMERAS, CAMERA_DENSITY, getCameraById, AHMEDABAD_AREAS, type AhmedabadArea } from "../data/mock";
+import { TrendingUp, TrendingDown, Activity, AlertTriangle, ArrowRight, Clock, Car, Gauge, Flame, MapPin, RotateCcw } from "lucide-react";
 
 type Tab = "overview" | "congestion" | "flow" | "cameras";
 
@@ -47,6 +47,10 @@ const CHART_TOOLTIP_STYLE = {
 export default function Analytics() {
   const [activeTab, setActiveTab] = useState<Tab>("overview");
   const [selectedHour, setSelectedHour] = useState<string | null>(null);
+  const [selectedAreaId, setSelectedAreaId] = useState<string>("all");
+  const [showHeatmap, setShowHeatmap] = useState<boolean>(true);
+
+  const selectedArea = AHMEDABAD_AREAS.find(a => a.id === selectedAreaId) || null;
 
   const peakRow = HOURLY_TRAFFIC.reduce((max, h) => h.congestionIndex > max.congestionIndex ? h : max, HOURLY_TRAFFIC[0]);
   const totalToday = HOURLY_TRAFFIC.reduce((sum, h) => sum + h.vehicles, 0);
@@ -399,58 +403,337 @@ export default function Analytics() {
 
           {/* CAMERA DENSITY TAB */}
           {activeTab === "cameras" && (
-            <div style={{ display: "flex", gap: 20 }}>
-              {/* Map */}
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#0C1829", marginBottom: 4 }}>Traffic Density Map — Ahmedabad</div>
-                <div style={{ fontSize: 12, color: "#8C96AA", marginBottom: 12 }}>
-                  Colour overlay shows real-time vehicle density at each camera. Click any node for details.
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              
+              {/* Area Selection Toolbar */}
+              <div style={{
+                background: "#F8F9FB",
+                border: "1px solid #E0E3EA",
+                borderRadius: 8,
+                padding: "14px 18px",
+                display: "flex",
+                flexDirection: "column",
+                gap: 12,
+              }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: showHeatmap ? "#DC2626" : "#8C96AA", boxShadow: showHeatmap ? "0 0 8px #DC2626" : "none" }} />
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "#0C1829" }}>
+                      Traffic Density Map — Ahmedabad & Sector Congestion Heatmap
+                    </span>
+                    <span style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      background: selectedArea ? "#EFF6FF" : "#F1F5F9",
+                      color: selectedArea ? "#2455E8" : "#64748B",
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      border: `1px solid ${selectedArea ? "#BFDBFE" : "#CBD5E1"}`,
+                      fontFamily: "var(--font-mono)",
+                    }}>
+                      {selectedArea ? selectedArea.name.toUpperCase() : "CITY-WIDE GRID"}
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <button
+                      onClick={() => setShowHeatmap(!showHeatmap)}
+                      style={{
+                        padding: "6px 12px",
+                        borderRadius: 6,
+                        border: `1px solid ${showHeatmap ? "#FCA5A5" : "#E0E3EA"}`,
+                        background: showHeatmap ? "#FEF2F2" : "#FFFFFF",
+                        color: showHeatmap ? "#DC2626" : "#5C6880",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        transition: "all 0.15s",
+                      }}
+                    >
+                      <Flame size={14} color={showHeatmap ? "#DC2626" : "#8C96AA"} />
+                      <span>{showHeatmap ? "Thermal Heatmap ON" : "Show Heatmap"}</span>
+                    </button>
+
+                    {selectedArea && (
+                      <button
+                        onClick={() => setSelectedAreaId("all")}
+                        style={{
+                          padding: "6px 12px",
+                          borderRadius: 6,
+                          border: "1px solid #E0E3EA",
+                          background: "#FFFFFF",
+                          color: "#5C6880",
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                        }}
+                        title="Reset to full city-wide view"
+                      >
+                        <RotateCcw size={13} color="#8C96AA" />
+                        <span>Reset Overview</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div style={{ height: 460, borderRadius: 8, overflow: "hidden", border: "1px solid #E0E3EA" }}>
-                  <LeafletMap mode="analytics" showDensity={true} />
+
+                {/* Dropdown Select Option */}
+                <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <div style={{ flex: 1, minWidth: 260 }}>
+                    <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#5C6880", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                      Select Area of Ahmedabad (Auto-Zoom to Sector & Heat Map):
+                    </label>
+                    <select
+                      value={selectedAreaId}
+                      onChange={(e) => {
+                        setSelectedAreaId(e.target.value);
+                        setShowHeatmap(true);
+                      }}
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: "#0C1829",
+                        background: "#FFFFFF",
+                        border: "2px solid #BFDBFE",
+                        borderRadius: 6,
+                        outline: "none",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <option value="all">🌐 City-Wide View (All 13 Ahmedabad Sectors)</option>
+                      <optgroup label="── Western Arterials & Expressways ──">
+                        <option value="navrangpura">📍 Navrangpura & CG Road (84% Congestion - Critical)</option>
+                        <option value="ashram_road">📍 Ashram Road & Ellis Bridge (81% Congestion - Critical)</option>
+                        <option value="sg_highway_central">📍 SG Highway Central / Thaltej & Bodakdev (78% Congestion - Heavy)</option>
+                        <option value="ring_road_132">📍 132-Ft Ring Road & Memnagar / Helmet (76% Congestion - Heavy)</option>
+                        <option value="satellite_prahladnagar">📍 Satellite, Shivranjani & Prahlad Nagar (74% Congestion - Heavy)</option>
+                        <option value="vastrapur_lake">📍 Vastrapur Lake & Drive-In (65% Congestion - Moderate)</option>
+                        <option value="science_city_sola">📍 Science City & Sola Bhagwat (48% Congestion - Moderate)</option>
+                      </optgroup>
+                      <optgroup label="── Central, Old City & Eastern Hubs ──">
+                        <option value="kalupur_old_city">📍 Kalupur Railway Station & Old City (79% Congestion - Heavy)</option>
+                        <option value="maninagar_kankaria">📍 Maninagar Char Rasta & Kankaria (72% Congestion - Heavy)</option>
+                        <option value="naroda_east">📍 Naroda Patiya & Industrial East (68% Congestion - Moderate)</option>
+                        <option value="chandkheda_north">📍 Chandkheda & New CG Road (52% Congestion - Moderate)</option>
+                        <option value="narol_highway">📍 Narol Circle & South Expressway (61% Congestion - Moderate)</option>
+                        <option value="riverfront_shahibaug">📍 Sabarmati Riverfront & Shahibaug (38% Congestion - Fluid)</option>
+                      </optgroup>
+                    </select>
+                  </div>
                 </div>
-                {/* Legend */}
-                <div style={{ marginTop: 10, display: "flex", gap: 12, alignItems: "center" }}>
+
+                {/* Quick Area Jump Pills */}
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 11, fontWeight: 600, color: "#8C96AA", marginRight: 2 }}>Quick Focus:</span>
                   {[
-                    { label: "Low (<30)", color: "rgba(34,197,94,0.5)" },
-                    { label: "Moderate (30–55)", color: "rgba(234,179,8,0.6)" },
-                    { label: "High (55–75)", color: "rgba(249,115,22,0.6)" },
-                    { label: "Critical (>75)", color: "rgba(220,38,38,0.65)" },
-                  ].map(l => (
-                    <div key={l.label} style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                      <div style={{ width: 10, height: 10, borderRadius: "50%", background: l.color }} />
-                      <span style={{ fontSize: 10, color: "#5C6880" }}>{l.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              {/* Camera ranking table */}
-              <div style={{ width: 240 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#0C1829", marginBottom: 12 }}>Top Camera Nodes</div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                  {[...CAMERAS].sort((a, b) => b.detectionCount - a.detectionCount).map((cam, i) => {
-                    const d = CAMERA_DENSITY[cam.id] ?? 0;
+                    { id: "navrangpura", label: "Navrangpura", rate: "84%" },
+                    { id: "ashram_road", label: "Ashram Rd", rate: "81%" },
+                    { id: "sg_highway_central", label: "SG Highway", rate: "78%" },
+                    { id: "ring_road_132", label: "132ft Ring", rate: "76%" },
+                    { id: "satellite_prahladnagar", label: "Satellite", rate: "74%" },
+                    { id: "maninagar_kankaria", label: "Maninagar", rate: "72%" },
+                    { id: "riverfront_shahibaug", label: "Riverfront", rate: "38%" },
+                  ].map((chip) => {
+                    const isSelected = selectedAreaId === chip.id;
                     return (
-                      <div key={cam.id} style={{
-                        background: "#F8F9FB", border: "1px solid #E0E3EA", borderRadius: 6,
-                        padding: "8px 10px", display: "flex", alignItems: "center", gap: 8,
-                        opacity: cam.status === "offline" ? 0.5 : 1,
-                      }}>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, fontWeight: 700, color: "#8C96AA", width: 16 }}>{i + 1}</div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 11, fontWeight: 600, color: "#0C1829", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cam.name}</div>
-                          <div style={{ height: 3, background: "#E0E3EA", borderRadius: 2, marginTop: 3, overflow: "hidden" }}>
-                            <div style={{ width: `${d}%`, height: "100%", background: d > 75 ? "#DC2626" : d > 50 ? "#F97316" : "#22C55E", borderRadius: 2 }} />
-                          </div>
-                        </div>
-                        <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: cam.status === "offline" ? "#8C96AA" : "#2455E8", flexShrink: 0 }}>
-                          {cam.status === "offline" ? "—" : (cam.detectionCount / 1000).toFixed(1) + "k"}
-                        </div>
-                      </div>
+                      <button
+                        key={chip.id}
+                        onClick={() => {
+                          setSelectedAreaId(chip.id);
+                          setShowHeatmap(true);
+                        }}
+                        style={{
+                          padding: "3px 9px",
+                          borderRadius: 20,
+                          border: `1px solid ${isSelected ? "#2455E8" : "#E0E3EA"}`,
+                          background: isSelected ? "#2455E8" : "#FFFFFF",
+                          color: isSelected ? "#FFFFFF" : "#0C1829",
+                          fontSize: 11,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 4,
+                          transition: "all 0.15s",
+                        }}
+                      >
+                        <span>{chip.label}</span>
+                        <span style={{
+                          fontSize: 9,
+                          fontFamily: "var(--font-mono)",
+                          fontWeight: 700,
+                          background: isSelected ? "rgba(255,255,255,0.2)" : "#F1F5F9",
+                          padding: "1px 4px",
+                          borderRadius: 3,
+                        }}>
+                          {chip.rate}
+                        </span>
+                      </button>
                     );
                   })}
                 </div>
               </div>
+
+              {/* Map & Camera Ranking Container */}
+              <div style={{ display: "flex", gap: 20 }}>
+                {/* Map */}
+                <div style={{ flex: 1 }}>
+                  <div style={{ height: 480, borderRadius: 8, overflow: "hidden", border: "1px solid #E0E3EA" }}>
+                    <LeafletMap
+                      mode="analytics"
+                      showDensity={true}
+                      selectedArea={selectedArea}
+                      showHeatmap={showHeatmap}
+                    />
+                  </div>
+                  {/* Legend */}
+                  <div style={{ marginTop: 10, display: "flex", gap: 14, alignItems: "center", justifyContent: "space-between" }}>
+                    <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                      {[
+                        { label: "Low (<30)", color: "rgba(34,197,94,0.5)" },
+                        { label: "Moderate (30–55)", color: "rgba(234,179,8,0.6)" },
+                        { label: "High (55–75)", color: "rgba(249,115,22,0.6)" },
+                        { label: "Critical (>75)", color: "rgba(220,38,38,0.65)" },
+                      ].map(l => (
+                        <div key={l.label} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                          <div style={{ width: 10, height: 10, borderRadius: "50%", background: l.color }} />
+                          <span style={{ fontSize: 10, color: "#5C6880" }}>{l.label}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {selectedArea && (
+                      <span style={{ fontSize: 11, color: "#2455E8", fontWeight: 600 }}>
+                        Auto-zoomed into {selectedArea.name}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Camera ranking table */}
+                <div style={{ width: 260 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "#0C1829", marginBottom: 8, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <span>Top Camera Nodes</span>
+                    {selectedArea && (
+                      <span style={{ fontSize: 10, color: "#2455E8", fontWeight: 600, background: "#EFF6FF", padding: "1px 6px", borderRadius: 4 }}>
+                        {selectedArea.cameraIds.length} in area
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 5, maxHeight: 480, overflowY: "auto" }}>
+                    {[...CAMERAS]
+                      .sort((a, b) => {
+                        // Priority sort cameras belonging to the selected area
+                        if (selectedArea) {
+                          const aIn = selectedArea.cameraIds.includes(a.id);
+                          const bIn = selectedArea.cameraIds.includes(b.id);
+                          if (aIn && !bIn) return -1;
+                          if (!aIn && bIn) return 1;
+                        }
+                        return b.detectionCount - a.detectionCount;
+                      })
+                      .map((cam, i) => {
+                        const d = CAMERA_DENSITY[cam.id] ?? 0;
+                        const isCamInArea = selectedArea ? selectedArea.cameraIds.includes(cam.id) : false;
+                        return (
+                          <div key={cam.id} style={{
+                            background: isCamInArea ? "#EFF6FF" : "#F8F9FB",
+                            border: `1px solid ${isCamInArea ? "#93C5FD" : "#E0E3EA"}`,
+                            borderRadius: 6,
+                            padding: "8px 10px",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 8,
+                            opacity: cam.status === "offline" ? 0.5 : 1,
+                          }}>
+                            <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, fontWeight: 700, color: isCamInArea ? "#2455E8" : "#8C96AA", width: 16 }}>{i + 1}</div>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <div style={{ fontSize: 11, fontWeight: isCamInArea ? 700 : 600, color: "#0C1829", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                {cam.name}
+                              </div>
+                              <div style={{ height: 3, background: "#E0E3EA", borderRadius: 2, marginTop: 3, overflow: "hidden" }}>
+                                <div style={{ width: `${d}%`, height: "100%", background: d > 75 ? "#DC2626" : d > 50 ? "#F97316" : "#22C55E", borderRadius: 2 }} />
+                              </div>
+                            </div>
+                            <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700, color: cam.status === "offline" ? "#8C96AA" : "#2455E8", flexShrink: 0 }}>
+                              {cam.status === "offline" ? "—" : (cam.detectionCount / 1000).toFixed(1) + "k"}
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Area Congestion Telemetry Card */}
+              {selectedArea && (
+                <div style={{
+                  background: "#FFFFFF",
+                  border: "1px solid #BFDBFE",
+                  borderRadius: 8,
+                  padding: "14px 18px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                  boxShadow: "0 2px 8px rgba(36,85,232,0.06)",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ fontSize: 14, fontWeight: 800, color: "#0C1829" }}>{selectedArea.name}</span>
+                      <span style={{ fontSize: 11, color: "#5C6880" }}>• {selectedArea.category}</span>
+                      <span style={{
+                        fontSize: 10,
+                        fontWeight: 700,
+                        background: selectedArea.congestionLevel === "CRITICAL" ? "#FEF2F2" : selectedArea.congestionLevel === "HEAVY" ? "#FFF7ED" : "#F0FDF4",
+                        color: selectedArea.congestionLevel === "CRITICAL" ? "#DC2626" : selectedArea.congestionLevel === "HEAVY" ? "#EA580C" : "#16A34A",
+                        padding: "2px 8px",
+                        borderRadius: 4,
+                        border: `1px solid ${selectedArea.congestionLevel === "CRITICAL" ? "#FCA5A5" : selectedArea.congestionLevel === "HEAVY" ? "#FDBA74" : "#86EFAC"}`,
+                      }}>
+                        {selectedArea.congestionLevel} • {selectedArea.congestionIndex}% CONGESTION
+                      </span>
+                    </div>
+
+                    <div style={{ fontSize: 12, color: "#5C6880" }}>
+                      Active Chokepoint: <strong style={{ color: "#0C1829" }}>{selectedArea.bottleneck}</strong>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, borderTop: "1px solid #F1F5F9", paddingTop: 10 }}>
+                    <div style={{ background: "#F8F9FB", padding: "8px 12px", borderRadius: 6, border: "1px solid #E0E3EA" }}>
+                      <div style={{ fontSize: 10, color: "#8C96AA", textTransform: "uppercase", fontWeight: 600 }}>Avg Transit Speed</div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#0C1829", fontFamily: "var(--font-mono)", marginTop: 2 }}>
+                        {selectedArea.avgSpeed} km/h <span style={{ fontSize: 11, color: "#DC2626" }}>({selectedArea.speedDeficit})</span>
+                      </div>
+                    </div>
+                    <div style={{ background: "#F8F9FB", padding: "8px 12px", borderRadius: 6, border: "1px solid #E0E3EA" }}>
+                      <div style={{ fontSize: 10, color: "#8C96AA", textTransform: "uppercase", fontWeight: 600 }}>Daily Ingest Volume</div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#2455E8", fontFamily: "var(--font-mono)", marginTop: 2 }}>
+                        {selectedArea.dailyVolume} <span style={{ fontSize: 11, color: "#8C96AA", fontWeight: 500 }}>plates</span>
+                      </div>
+                    </div>
+                    <div style={{ background: "#F8F9FB", padding: "8px 12px", borderRadius: 6, border: "1px solid #E0E3EA" }}>
+                      <div style={{ fontSize: 10, color: "#8C96AA", textTransform: "uppercase", fontWeight: 600 }}>Peak Hourly Inflow</div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#0C1829", fontFamily: "var(--font-mono)", marginTop: 2 }}>
+                        +{selectedArea.hourlyVolume} <span style={{ fontSize: 11, color: "#8C96AA", fontWeight: 500 }}>v/hr</span>
+                      </div>
+                    </div>
+                    <div style={{ background: "#F8F9FB", padding: "8px 12px", borderRadius: 6, border: "1px solid #E0E3EA" }}>
+                      <div style={{ fontSize: 10, color: "#8C96AA", textTransform: "uppercase", fontWeight: 600 }}>Surveillance Cameras</div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#0C1829", fontFamily: "var(--font-mono)", marginTop: 2 }}>
+                        {selectedArea.cameraIds.length} <span style={{ fontSize: 11, color: "#16A34A", fontWeight: 600 }}>Online</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

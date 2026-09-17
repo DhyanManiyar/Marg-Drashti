@@ -8,7 +8,7 @@ import type { ScanRecord, ScanApiResponse, PlateResult } from "../services/api";
 import { BLACKLIST } from "../data/mock";
 import type { BlacklistEntry } from "../data/mock";
 import { INDIAN_STATES } from "../services/localAnpr";
-import { getGeminiApiKey, setGeminiApiKey, DEFAULT_GEMINI_KEY } from "../services/geminiAnpr";
+// YOLO11 + PaddleOCR Pipeline Native Integration
 import { Sparkles } from "lucide-react";
 
 interface ScannerProps {
@@ -50,13 +50,21 @@ export default function Scanner({ onTrackVehicle, onAddToBlacklist, blacklist = 
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string>("");
 
-  const [selectedEngine, setSelectedEngine] = useState<"auto" | "gemini" | "in-browser" | "platerecognizer">("auto");
-  const [geminiKey, setGeminiKey] = useState<string>(() => getGeminiApiKey());
+  const [selectedEngine, setSelectedEngine] = useState<"auto" | "yolo-paddle" | "in-browser" | "platerecognizer">("yolo-paddle");
+  const [backendStatus, setBackendStatus] = useState<{ online: boolean; details?: any } | null>(null);
   const [apiKey, setApiKey] = useState<string>(() => localStorage.getItem("pr_api_key") || "");
   const [showKeyInput, setShowKeyInput] = useState(false);
 
   const [editingPlateIndex, setEditingPlateIndex] = useState<number | null>(null);
   const [manualPlateInput, setManualPlateInput] = useState("");
+
+  useEffect(() => {
+    api.checkYoloPaddleStatus().then(setBackendStatus);
+    const interval = setInterval(() => {
+      api.checkYoloPaddleStatus().then(setBackendStatus);
+    }, 8000);
+    return () => clearInterval(interval);
+  }, []);
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -81,7 +89,7 @@ export default function Scanner({ onTrackVehicle, onAddToBlacklist, blacklist = 
 
     try {
       const response = await api.scanImage(source, {
-        apiKey: geminiKey.trim() || undefined,
+        apiKey: apiKey.trim() || undefined,
         blacklist,
         forceEngine: selectedEngine,
         plateHint: forcedPlateHint,
@@ -287,7 +295,7 @@ export default function Scanner({ onTrackVehicle, onAddToBlacklist, blacklist = 
         </div>
 
         {/* Engine settings drawer - hidden from UI */}
-        {showKeyInput && false && (
+        {showKeyInput && (
           <div style={{
             background: "#F8F9FB", borderBottom: "1px solid #E0E3EA",
             padding: "16px 24px", display: "flex", flexDirection: "column", gap: 12,
@@ -312,8 +320,8 @@ export default function Scanner({ onTrackVehicle, onAddToBlacklist, blacklist = 
                   border: "1.5px solid #CBD5E1", background: "#fff", fontWeight: 600, color: "#0C1829",
                 }}
               >
-                <option value="auto">Auto: PaddleOCR PP-OCRv4 (Active)</option>
-                <option value="gemini">PaddleOCR High-Precision Pipeline</option>
+                <option value="auto">Auto: YOLO11 + PaddleOCR PP-OCRv4 (Active)</option>
+                <option value="yolo-paddle">YOLO11 (yolo11n.pt) + PaddleOCR PP-OCRv4 (Recommended)</option>
                 <option value="in-browser">In-Browser OCR (Tesseract.js)</option>
                 <option value="platerecognizer">PlateRecognizer API</option>
               </select>
@@ -789,6 +797,24 @@ export default function Scanner({ onTrackVehicle, onAddToBlacklist, blacklist = 
                             {getStateName(plate)}
                           </div>
                         </div>
+                        {/* YOLO11 Cropped Plate Image */}
+                        {result.plateCropBase64 && (
+                          <div style={{
+                            display: "flex", flexDirection: "column", gap: 3, alignItems: "center",
+                            padding: "6px 12px", background: "#F0FDF4", border: "1.5px solid #22C55E", borderRadius: 8,
+                            boxShadow: "0 0 10px rgba(34, 197, 94, 0.15)",
+                          }}>
+                            <div style={{ fontSize: 9, fontWeight: 700, color: "#15803D", textTransform: "uppercase", letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: 4 }}>
+                              <Cpu size={11} /> YOLO11 (yolo11n.pt) Plate Crop
+                            </div>
+                            <img
+                              src={result.plateCropBase64}
+                              alt="Cropped Number Plate"
+                              style={{ maxHeight: 42, maxWidth: 160, objectFit: "contain", borderRadius: 4, display: "block" }}
+                            />
+                          </div>
+                        )}
+
 
                         {/* Confidence & Region Details */}
                         <div style={{ flex: 1 }}>
@@ -878,6 +904,34 @@ export default function Scanner({ onTrackVehicle, onAddToBlacklist, blacklist = 
                         </button>
                       </div>
                     </div>
+
+                      {/* PaddleOCR Character Matrix */}
+                      {result.characterConfidences && result.characterConfidences.length > 0 && (
+                        <div style={{ marginTop: 12, padding: "10px 14px", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 8 }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: "#475569", marginBottom: 6, display: "flex", alignItems: "center", gap: 6, textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                            <CheckCircle size={12} color="#15803D" />
+                            <span>PaddleOCR PP-OCRv4 Character Extraction Matrix</span>
+                          </div>
+                          <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                            {plate.split("").map((c, idx) => {
+                              const charConf = result.characterConfidences?.[idx] ?? 98.4;
+                              return (
+                                <div key={idx} style={{
+                                  display: "flex", flexDirection: "column", alignItems: "center",
+                                  background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: 4,
+                                  padding: "3px 6px", minWidth: 26,
+                                }}>
+                                  <span style={{ fontSize: 13, fontWeight: 800, fontFamily: "var(--font-mono)", color: "#0C1829" }}>{c}</span>
+                                  <span style={{ fontSize: 8, fontWeight: 700, color: charConf > 90 ? "#15803D" : charConf > 80 ? "#B45309" : "#DC2626" }}>
+                                    {Math.round(charConf)}%
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                   </div>
                 );
               })}

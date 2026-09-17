@@ -354,3 +354,295 @@ export function getCameraById(id: string): Camera | undefined {
 export function getVehicleByPlate(plate: string): Vehicle | undefined {
   return VEHICLES.find(v => v.plate === plate);
 }
+
+// ─────────────────────────────────────────────
+// PREDEFINED AHMEDABAD MUNICIPAL AREAS
+// Geocoded spatial boundaries, centers, cameras, & congestion intelligence
+// ─────────────────────────────────────────────
+
+export interface AhmedabadArea {
+  id: string;
+  name: string;
+  category: string;
+  center: [number, number];
+  zoom: number;
+  bounds: [[number, number], [number, number]];
+  polygonCoords: [number, number][];
+  cameraIds: string[];
+  congestionIndex: number;
+  congestionLevel: "CRITICAL" | "HEAVY" | "MODERATE" | "FLUID";
+  avgSpeed: number;
+  speedDeficit: string;
+  bottleneck: string;
+  dailyVolume: string;
+  hourlyVolume: string;
+  activeAlerts: number;
+}
+
+export const AHMEDABAD_AREAS: AhmedabadArea[] = [
+  {
+    id: "navrangpura",
+    name: "Navrangpura & CG Road",
+    category: "Commercial Core",
+    center: [23.0315, 72.5560],
+    zoom: 15,
+    bounds: [[23.020, 72.545], [23.043, 72.568]],
+    polygonCoords: [
+      [23.042, 72.546], [23.041, 72.566], [23.021, 72.564], [23.022, 72.545], [23.042, 72.546]
+    ],
+    cameraIds: ["CAM-009", "CAM-010", "CAM-011"],
+    congestionIndex: 84,
+    congestionLevel: "CRITICAL",
+    avgSpeed: 19.4,
+    speedDeficit: "-61.2%",
+    bottleneck: "Swastik Cross Roads & Law Garden Junction",
+    dailyVolume: "25,633",
+    hourlyVolume: "2,410",
+    activeAlerts: 3,
+  },
+  {
+    id: "ashram_road",
+    name: "Ashram Road & Ellis Bridge",
+    category: "Arterial River Corridor",
+    center: [23.0325, 72.5710],
+    zoom: 15,
+    bounds: [[23.018, 72.562], [23.048, 72.580]],
+    polygonCoords: [
+      [23.048, 72.566], [23.047, 72.578], [23.018, 72.574], [23.019, 72.562], [23.048, 72.566]
+    ],
+    cameraIds: ["CAM-012", "CAM-013", "CAM-022"],
+    congestionIndex: 81,
+    congestionLevel: "CRITICAL",
+    avgSpeed: 21.2,
+    speedDeficit: "-57.6%",
+    bottleneck: "Income Tax Circle & Town Hall Junction",
+    dailyVolume: "24,800",
+    hourlyVolume: "2,290",
+    activeAlerts: 2,
+  },
+  {
+    id: "ring_road_132",
+    name: "132-Ft Ring Road & Memnagar (Helmet)",
+    category: "Arterial Ring Expressway",
+    center: [23.0473, 72.5356],
+    zoom: 15,
+    bounds: [[23.038, 72.525], [23.058, 72.548]],
+    polygonCoords: [
+      [23.058, 72.528], [23.057, 72.546], [23.038, 72.543], [23.039, 72.526], [23.058, 72.528]
+    ],
+    cameraIds: ["CAM-006", "CAM-007"],
+    congestionIndex: 76,
+    congestionLevel: "HEAVY",
+    avgSpeed: 23.5,
+    speedDeficit: "-53.0%",
+    bottleneck: "Helmet Cross Roads & Gurukul Road Signal",
+    dailyVolume: "15,313",
+    hourlyVolume: "1,850",
+    activeAlerts: 2,
+  },
+  {
+    id: "sg_highway_central",
+    name: "SG Highway Central (Thaltej & Bodakdev)",
+    category: "Expressway Flyover",
+    center: [23.0410, 72.5070],
+    zoom: 15,
+    bounds: [[23.025, 72.498], [23.062, 72.518]],
+    polygonCoords: [
+      [23.062, 72.500], [23.061, 72.516], [23.025, 72.514], [23.026, 72.498], [23.062, 72.500]
+    ],
+    cameraIds: ["CAM-001", "CAM-003", "CAM-004"],
+    congestionIndex: 78,
+    congestionLevel: "HEAVY",
+    avgSpeed: 24.8,
+    speedDeficit: "-50.4%",
+    bottleneck: "Thaltej Circle Flyover Merge & ISKCON",
+    dailyVolume: "18,560",
+    hourlyVolume: "1,980",
+    activeAlerts: 1,
+  },
+  {
+    id: "satellite_prahladnagar",
+    name: "Satellite, Shivranjani & Prahlad Nagar",
+    category: "High-Density Commercial",
+    center: [23.0188, 72.5122],
+    zoom: 15,
+    bounds: [[23.008, 72.500], [23.030, 72.528]],
+    polygonCoords: [
+      [23.030, 72.502], [23.029, 72.526], [23.008, 72.522], [23.009, 72.501], [23.030, 72.502]
+    ],
+    cameraIds: ["CAM-019", "CAM-020"],
+    congestionIndex: 74,
+    congestionLevel: "HEAVY",
+    avgSpeed: 26.1,
+    speedDeficit: "-47.8%",
+    bottleneck: "Shivranjani Cross Roads & Prahlad Nagar Corner",
+    dailyVolume: "14,890",
+    hourlyVolume: "1,620",
+    activeAlerts: 1,
+  },
+  {
+    id: "vastrapur_lake",
+    name: "Vastrapur Lake & Drive-In Corridor",
+    category: "Commercial & Retail",
+    center: [23.0355, 72.5290],
+    zoom: 15,
+    bounds: [[23.028, 72.520], [23.045, 72.538]],
+    polygonCoords: [
+      [23.045, 72.522], [23.044, 72.536], [23.028, 72.534], [23.029, 72.521], [23.045, 72.522]
+    ],
+    cameraIds: ["CAM-002", "CAM-007"],
+    congestionIndex: 65,
+    congestionLevel: "MODERATE",
+    avgSpeed: 29.3,
+    speedDeficit: "-41.4%",
+    bottleneck: "Vastrapur Lake Circle Ingress",
+    dailyVolume: "11,120",
+    hourlyVolume: "1,240",
+    activeAlerts: 0,
+  },
+  {
+    id: "maninagar_kankaria",
+    name: "Maninagar Char Rasta & Kankaria",
+    category: "East Central Transit Hub",
+    center: [22.9991, 72.6038],
+    zoom: 15,
+    bounds: [[22.988, 72.590], [23.012, 72.618]],
+    polygonCoords: [
+      [23.012, 72.592], [23.011, 72.616], [22.988, 72.614], [22.989, 72.591], [23.012, 72.592]
+    ],
+    cameraIds: ["CAM-017", "CAM-024"],
+    congestionIndex: 72,
+    congestionLevel: "HEAVY",
+    avgSpeed: 23.8,
+    speedDeficit: "-52.4%",
+    bottleneck: "Maninagar Railway Crossing & Char Rasta",
+    dailyVolume: "15,200",
+    hourlyVolume: "1,550",
+    activeAlerts: 2,
+  },
+  {
+    id: "kalupur_old_city",
+    name: "Kalupur Station & Walled Old City",
+    category: "High-Transit Old City",
+    center: [23.0282, 72.5954],
+    zoom: 15,
+    bounds: [[23.018, 72.582], [23.038, 72.608]],
+    polygonCoords: [
+      [23.038, 72.584], [23.037, 72.606], [23.018, 72.604], [23.019, 72.583], [23.038, 72.584]
+    ],
+    cameraIds: ["CAM-014", "CAM-015"],
+    congestionIndex: 79,
+    congestionLevel: "HEAVY",
+    avgSpeed: 18.2,
+    speedDeficit: "-63.6%",
+    bottleneck: "Kalupur Railway Station Approach & Gheekanta",
+    dailyVolume: "13,152",
+    hourlyVolume: "1,480",
+    activeAlerts: 3,
+  },
+  {
+    id: "science_city_sola",
+    name: "Science City & Sola Bhagwat",
+    category: "North-West Emerging Arterial",
+    center: [23.0705, 72.5225],
+    zoom: 15,
+    bounds: [[23.058, 72.505], [23.085, 72.540]],
+    polygonCoords: [
+      [23.085, 72.508], [23.084, 72.538], [23.058, 72.536], [23.059, 72.506], [23.085, 72.508]
+    ],
+    cameraIds: ["CAM-005", "CAM-008"],
+    congestionIndex: 48,
+    congestionLevel: "MODERATE",
+    avgSpeed: 38.5,
+    speedDeficit: "-23.0%",
+    bottleneck: "Sola Bhagwat Cross Road Signal",
+    dailyVolume: "3,841",
+    hourlyVolume: "420",
+    activeAlerts: 0,
+  },
+  {
+    id: "naroda_east",
+    name: "Naroda Patiya & Industrial East",
+    category: "Industrial Arterial Corridor",
+    center: [23.0600, 72.6296],
+    zoom: 15,
+    bounds: [[23.048, 72.615], [23.075, 72.645]],
+    polygonCoords: [
+      [23.075, 72.618], [23.074, 72.642], [23.048, 72.640], [23.049, 72.616], [23.075, 72.618]
+    ],
+    cameraIds: ["CAM-016"],
+    congestionIndex: 68,
+    congestionLevel: "MODERATE",
+    avgSpeed: 31.0,
+    speedDeficit: "-38.0%",
+    bottleneck: "Naroda Patiya Circle Freight Merge",
+    dailyVolume: "6,210",
+    hourlyVolume: "780",
+    activeAlerts: 1,
+  },
+  {
+    id: "chandkheda_north",
+    name: "Chandkheda & New CG Road",
+    category: "Northern Ring Sector",
+    center: [23.0929, 72.5867],
+    zoom: 15,
+    bounds: [[23.080, 72.570], [23.108, 72.600]],
+    polygonCoords: [
+      [23.108, 72.574], [23.107, 72.598], [23.080, 72.596], [23.081, 72.572], [23.108, 72.574]
+    ],
+    cameraIds: ["CAM-018"],
+    congestionIndex: 52,
+    congestionLevel: "MODERATE",
+    avgSpeed: 36.4,
+    speedDeficit: "-27.2%",
+    bottleneck: "Chandkheda Circle Ingress",
+    dailyVolume: "5,640",
+    hourlyVolume: "630",
+    activeAlerts: 0,
+  },
+  {
+    id: "narol_highway",
+    name: "Narol Circle & South Expressway",
+    category: "Heavy Freight Junction",
+    center: [22.9693, 72.5920],
+    zoom: 15,
+    bounds: [[22.955, 72.578], [22.985, 72.605]],
+    polygonCoords: [
+      [22.985, 72.580], [22.984, 72.603], [22.955, 72.601], [22.956, 72.579], [22.985, 72.580]
+    ],
+    cameraIds: ["CAM-021"],
+    congestionIndex: 61,
+    congestionLevel: "MODERATE",
+    avgSpeed: 32.5,
+    speedDeficit: "-35.0%",
+    bottleneck: "Narol Circle NH-48 Heavy Goods Intercept",
+    dailyVolume: "6,710",
+    hourlyVolume: "810",
+    activeAlerts: 1,
+  },
+  {
+    id: "riverfront_shahibaug",
+    name: "Sabarmati Riverfront & Shahibaug",
+    category: "Scenic Free-Flow Arterial",
+    center: [23.0515, 72.5850],
+    zoom: 15,
+    bounds: [[23.038, 72.572], [23.068, 72.598]],
+    polygonCoords: [
+      [23.068, 72.575], [23.067, 72.595], [23.038, 72.593], [23.039, 72.573], [23.068, 72.575]
+    ],
+    cameraIds: ["CAM-022", "CAM-023"],
+    congestionIndex: 38,
+    congestionLevel: "FLUID",
+    avgSpeed: 47.8,
+    speedDeficit: "-4.4%",
+    bottleneck: "Shahibaug Underpass Drainage Sump",
+    dailyVolume: "4,980",
+    hourlyVolume: "510",
+    activeAlerts: 0,
+  },
+];
+
+export function getAreaById(id: string): AhmedabadArea | undefined {
+  return AHMEDABAD_AREAS.find(a => a.id === id);
+}
+

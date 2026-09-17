@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CAMERAS, type BlacklistEntry } from "../data/mock";
-import { Plus, Trash2, CheckCircle, X, User, Cloud } from "lucide-react";
+import { Plus, Trash2, CheckCircle, X, User, Cloud, AlertTriangle } from "lucide-react";
 
 type ControlTab = "blacklist" | "zones" | "cameras" | "audit";
 
@@ -100,6 +100,7 @@ export default function Control({ blacklist: externalBlacklist, blacklistLoaded 
   };
 
   const [selected, setSelected] = useState<BlacklistEntry | null>(null);
+  const [entryToDelete, setEntryToDelete] = useState<BlacklistEntry | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newPlate, setNewPlate] = useState("");
   const [newReason, setNewReason] = useState("");
@@ -470,12 +471,13 @@ export default function Control({ blacklist: externalBlacklist, blacklistLoaded 
                       <button
                         onClick={e => {
                           e.stopPropagation();
-                          handleRemove(entry.id);
+                          setEntryToDelete(entry);
                         }}
                         style={{
                           background: "#FEF2F2", border: "1px solid #FECACA",
                           borderRadius: 5, padding: "5px 7px", cursor: "pointer",
                           display: "flex", alignItems: "center",
+                          transition: "background 0.15s",
                         }}
                         title="Remove from blacklist"
                       >
@@ -485,6 +487,196 @@ export default function Control({ blacklist: externalBlacklist, blacklistLoaded 
                   </div>
                 ))}
               </div>
+
+              {/* DELETE CONFIRMATION MODAL */}
+              {entryToDelete && (
+                <div
+                  onClick={() => setEntryToDelete(null)}
+                  style={{
+                    position: "fixed",
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    background: "rgba(12, 24, 41, 0.65)",
+                    backdropFilter: "blur(4px)",
+                    WebkitBackdropFilter: "blur(4px)",
+                    zIndex: 9999,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    padding: "20px",
+                  }}
+                >
+                  <div
+                    onClick={e => e.stopPropagation()}
+                    style={{
+                      background: "#fff",
+                      borderRadius: 12,
+                      maxWidth: 490,
+                      width: "100%",
+                      boxShadow: "0 20px 50px rgba(12, 24, 41, 0.25), 0 0 0 1px rgba(220, 38, 38, 0.15)",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {/* Modal Header */}
+                    <div style={{
+                      padding: "18px 24px",
+                      background: "#FEF2F2",
+                      borderBottom: "1px solid #FEE2E2",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div style={{
+                          width: 34, height: 34, borderRadius: 8,
+                          background: "#DC2626", display: "flex", alignItems: "center", justifyContent: "center",
+                          color: "#fff", flexShrink: 0,
+                        }}>
+                          <Trash2 size={17} />
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: "#991B1B" }}>
+                            Confirm Blacklist De-Registration
+                          </div>
+                          <div style={{ fontSize: 11, color: "#B91C1C", fontWeight: 500 }}>
+                            Authorization required for target vehicle removal
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => setEntryToDelete(null)}
+                        style={{
+                          border: "none", background: "none", cursor: "pointer",
+                          padding: 4, borderRadius: 6, display: "flex", alignItems: "center",
+                        }}
+                      >
+                        <X size={16} color="#991B1B" />
+                      </button>
+                    </div>
+
+                    {/* Modal Body */}
+                    <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 14 }}>
+                      <div style={{ fontSize: 13, color: "#334155", lineHeight: "19px" }}>
+                        Are you sure you want to remove this vehicle from the city-wide enforcement blacklist?
+                      </div>
+
+                      {/* Target Vehicle Details Card */}
+                      <div style={{
+                        background: "#F8FAFC",
+                        border: "1px solid #E2E8F0",
+                        borderRadius: 8,
+                        padding: "14px 16px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8,
+                      }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                          <span style={{
+                            fontFamily: "var(--font-mono)",
+                            fontSize: 16,
+                            fontWeight: 900,
+                            letterSpacing: "0.08em",
+                            color: "#0C1829",
+                            background: "#fff",
+                            border: "1.5px solid #CBD5E1",
+                            borderRadius: 6,
+                            padding: "4px 10px",
+                          }}>
+                            {entryToDelete.plate}
+                          </span>
+                          <span style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            color: PRIORITY_COLOR[entryToDelete.priority],
+                            background: PRIORITY_BG[entryToDelete.priority],
+                            border: `1px solid ${PRIORITY_COLOR[entryToDelete.priority]}40`,
+                            borderRadius: 4,
+                            padding: "3px 8px",
+                          }}>
+                            {entryToDelete.priority} PRIORITY
+                          </span>
+                        </div>
+
+                        <div style={{ fontSize: 13, fontWeight: 600, color: "#0F172A" }}>
+                          {entryToDelete.reason}
+                        </div>
+
+                        <div style={{ fontSize: 11, color: "#64748B" }}>
+                          Registered by {entryToDelete.addedBy} on {entryToDelete.addedAt}
+                          {entryToDelete.alertCount > 0 && (
+                            <span style={{ color: "#DC2626", fontWeight: 700 }}>
+                              {" "}· {entryToDelete.alertCount} alert(s) on record
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Operational Impact Warning */}
+                      <div style={{
+                        background: "#FFFBEB",
+                        border: "1px solid #FDE68A",
+                        borderRadius: 8,
+                        padding: "12px 14px",
+                        display: "flex",
+                        gap: 10,
+                      }}>
+                        <AlertTriangle size={18} color="#D97706" style={{ flexShrink: 0, marginTop: 1 }} />
+                        <div style={{ fontSize: 11.5, color: "#92400E", lineHeight: "17px" }}>
+                          <strong>Operational Impact:</strong> Removing this vehicle will immediately stop automatic real-time intercept triggers and alert notifications across all 24 ANPR camera nodes for plate <strong>{entryToDelete.plate}</strong>.
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Modal Actions Footer */}
+                    <div style={{
+                      padding: "14px 24px 18px",
+                      background: "#F8FAFC",
+                      borderTop: "1px solid #E2E8F0",
+                      display: "flex",
+                      justifyContent: "flex-end",
+                      gap: 10,
+                    }}>
+                      <button
+                        onClick={() => setEntryToDelete(null)}
+                        style={{
+                          padding: "9px 18px",
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: "#475569",
+                          background: "#fff",
+                          border: "1px solid #CBD5E1",
+                          borderRadius: 6,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={() => {
+                          handleRemove(entryToDelete.id);
+                          setEntryToDelete(null);
+                        }}
+                        style={{
+                          padding: "9px 18px",
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: "#fff",
+                          background: "#DC2626",
+                          border: "none",
+                          borderRadius: 6,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                          boxShadow: "0 2px 6px rgba(220, 38, 38, 0.3)",
+                        }}
+                      >
+                        <Trash2 size={13} />
+                        Confirm De-Registration
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </>
           )}
 

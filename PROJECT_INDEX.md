@@ -1,6 +1,6 @@
 # Marg Drashti project index
 
-Smart India Hackathon 2026, BEL problem statement 26127. Team Vyuh’s prototype combines an Ahmedabad traffic operations interface, a still-image ANPR scanner, and a Supabase-backed persistence adapter. The submitted architecture describes the intended multi-camera system. This index records the behavior of the checkout reviewed on 8 December 2026, with `3ad511a` as the latest commit and local edits present.
+Smart India Hackathon 2026, BEL problem statement 26127. Team Vyuh’s prototype combines an Ahmedabad traffic operations interface, a still-image ANPR scanner, and a Supabase persistence adapter. The submitted architecture describes the intended multi-camera system. This index records the checkout reviewed on 8 December 2026, based on commit `0d6de95` with local edits present.
 
 ## Runtime and entry points
 
@@ -35,17 +35,29 @@ Smart India Hackathon 2026, BEL problem statement 26127. Team Vyuh’s prototype
 3. **Persistence.** The browser keeps recent scans in `localStorage` and attempts writes to the configured Edge Function. The [Hono server](supabase/functions/server/index.tsx) offers health, watchlist, alerts, scan history and a server-side PlateRecognizer proxy. [kv_store.tsx](supabase/functions/server/kv_store.tsx) wraps a Supabase table using the service role. The client base path and checked-in route prefix differ. Seed path and payload, alert mutations and telemetry also disagree. Client errors often fall back silently to local or fixture state. This audit did not verify which revision is deployed remotely.
 4. **Downstream.** `ScanRecord` has a display-time string and filename but no camera identity, lane, direction or canonical event timestamp. No worker consumes those records for query, aggregation or rules. Scanner watchlist matches are result annotations. Live Map produces separate timer-generated alerts. The console consumes shared App state or its alert fixtures.
 
+### API contract points
+
+| Operation | Browser call | Checked-in Hono handler |
+| --- | --- | --- |
+| Root | `quick-worker/make-server-ec4e0eb8` under the Edge Functions URL | Handlers mounted at `/make-server-293b2723` |
+| Seed watchlist | `POST /blacklist/seed` with `{ items }` | `POST /seed` with an array |
+| Acknowledge or resolve | `POST /alerts/:id/ack` or `POST /alerts/:id/resolve` | `PATCH /alerts/:id` with a JSON patch |
+| Telemetry | `GET /telemetry` | No telemetry handler |
+| History | `GET`, `POST`, and `DELETE /scans` | Equivalent methods under the Hono prefix, with bounded KV history and no camera or capture-time query |
+
+The browser supplies a public project credential. The checked-in Hono handlers contain no per-operator authorization for alert, watchlist or scan mutations. Hosting gateway and database policies require separate verification. `Documents/Project Info.txt` contains database credential material in tracked source. Treat it as exposed and rotate or revoke it through the owning account before sharing the repository or connecting real feeds.
+
 ## Research, submission and assets
 
 - [PS26127_Master_Documentation.md](PS26127_Master_Documentation.md) covers requirements, domain analysis, proposed architecture, data model, user roles and fact corrections. The copy in `src/imports` is byte-identical. `src/imports/pasted_text` contains an extended research brief and the four PNGs show historical design and scanner states.
 - [README.md](README.md) describes a richer architecture, a 30-camera design and a Next.js tree from an earlier project direction. Cross-check those claims against the active entry points above. [guidelines/Guidelines.md](guidelines/Guidelines.md) mentions Astra UI packages absent from the current package manifest.
-- [Documents](Documents/) contains the six-page submission deck, seven-page idea summary, portal submission screenshots, team logo, nomination and authorization records and project/team information. The deck outlines YOLO26, ByteTrack, Kafka, PostGIS, Redis, MinIO, FastAPI and WebSockets as part of the proposed system.
+- [Documents](Documents/) contains the six-page submission deck, seven-page idea summary, portal submission screenshots, team logo, nomination and authorization records and project/team information. The deck outlines YOLO26, ByteTrack, Kafka, PostGIS, Redis, MinIO, FastAPI and WebSockets as part of the proposed system. The idea summary explicitly describes the prototype demonstration as using simulated multi-camera observations.
 
 ## Verification snapshot
 
 - `npm run build` passed. Vite warned about future native config loader compatibility and a roughly 1.02 MB minified JavaScript chunk.
-- `npm exec --offline -- tsc --noEmit` failed. `CityMap.tsx` references missing `ROAD_EDGES` and camera `x/y`. `localAnpr.ts` assumes a Tesseract `Page.words` shape absent from its types. Scanner has unresolved Gemini settings symbols and an out-of-contract engine label. Alerts has an invalid `truncate` style property in the working tree.
+- `node node_modules/typescript/bin/tsc --noEmit` failed. `CityMap.tsx` references missing `ROAD_EDGES` and camera `x/y`. `localAnpr.ts` assumes a Tesseract `Page.words` shape absent from its types. Scanner has unresolved Gemini settings symbols and an out-of-contract engine label. Alerts has an invalid `truncate` style property.
 - Both Python modules parsed successfully. The bundled interpreter lacked the inference dependencies, so model execution, accuracy, and end-to-end throughput remain unverified. No configured application test suite or checked-in labeled multi-camera benchmark was found.
-- Git was on `main` tracking `origin/main`, with existing changes in `Documents/` and `src/views/Alerts.tsx`.
+- Git was on `main` tracking `origin/main`. `package-lock.json` was already modified. Checking normal LFS status required writing to protected `.git/lfs`, so binary change status remains unverified.
 
 See [SIH 26127 engineering analysis](SIH_26127_ANALYSIS.md) for requirement coverage and the proposed demonstration scope.

@@ -33,3 +33,10 @@ Read this log before working on the project. It records changes and findings tha
 - **Changes** — Added [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) with a workflow, entry template and initial project audit entry. Added the read-before-work and update-before-handoff instructions to [AGENTS.md](AGENTS.md). `CLAUDE.md` already references `AGENTS.md`.
 - **Verification** — Checked the Markdown links and reviewed the diff for whitespace errors. Application checks were unnecessary for these documentation edits.
 - **Handoff** — Use this log for future changes and investigations with findings the team needs. If multiple branches add entries, preserve them during the merge.
+
+### 2026-12-08 | Codex | Verified SIH audit findings and defined demo acceptance checks
+
+- **Purpose** — Verify the initial project index against the current checkout and turn the gaps against BEL’s requirements into a testable demo plan.
+- **Changes** — Updated [PROJECT_INDEX.md](PROJECT_INDEX.md) with exact browser and Edge Function contract differences, and [SIH_26127_ANALYSIS.md](SIH_26127_ANALYSIS.md) with replay event timing, acceptance checks, and the implementation sequence. The submission summary confirms that the demonstrated multi-camera observations are simulated. The checkout has 24 camera fixtures, and scanner results do not feed the fixture-backed trajectory, analytics or alert paths.
+- **Verification** — `npm.cmd run build` passed. `node node_modules/typescript/bin/tsc --noEmit` reported existing errors in `CityMap.tsx`, `localAnpr.ts`, `Scanner.tsx` and `Alerts.tsx`. Both Python entry points passed syntax parsing. Live inference, measured OCR accuracy and the hosted Edge Function revision remain unverified.
+- **Handoff** — Make scanner results distinguish genuine reads, manual edits and simulations, align the API routes, and connect three to five replay feeds to a shared passage store. The project owner should review the credential rotation finding in the index before using live feeds. This investigation was based on `0d6de95` and introduces no API, schema, dependency or setup changes.

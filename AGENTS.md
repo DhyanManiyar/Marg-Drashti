@@ -2,6 +2,12 @@
 
 React + Vite + Tailwind CSS project running inside Figma Make.
 
+## Shared development log
+
+- Before starting project work, read [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md), starting with the latest entries at the bottom. Check `git status --short` and inspect any overlapping changes before editing.
+- Preserve other contributors’ work. If an overlap cannot be reconciled safely, flag it before changing the affected files and continue independent work where possible.
+- Before handing off work, reread the log and append one dated entry for any project change or investigation with findings the team needs. Record the purpose, affected paths, what changed, verification results, and any remaining work or blockers. Make the log update part of the same change when possible.
+
 ## Development Server
 
 A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.

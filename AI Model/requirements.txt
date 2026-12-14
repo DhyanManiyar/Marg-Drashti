@@ -1,0 +1,15 @@
+# Use a virtual environment with Python 3.9 - 3.13 (3.12 recommended).
+# Python 3.14 will NOT work: PaddlePaddle has no installers for it.
+ultralytics        # YOLO + ByteTrack (installs opencv, numpy, torch)
+opencv-python
+numpy
+paddlepaddle       # Paddle backend for BOTH OCR engines (CPU). NVIDIA GPU users can swap for paddlepaddle-gpu
+paddleocr          # only needed for --ocr paddle (general OCR). AwirosOCR does NOT use it.
+safetensors        # AwirosOCR weight loading
+scikit-image       # needed by the ppocr framework's postprocess imports
+# AwirosOCR also needs the `ppocr` package, which is NOT on PyPI - it lives in the
+# PaddleOCR GitHub repo. Get it once with:
+#   git clone --depth 1 --filter=blob:none --sparse https://github.com/PaddlePaddle/PaddleOCR.git PaddleOCR
+#   cd PaddleOCR && git sparse-checkout set ppocr
+# and download models/model.safetensors + models/en_dict.txt from
+# https://huggingface.co/Awiros/anpr-ocr (see README).

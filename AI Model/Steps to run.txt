@@ -1,0 +1,16 @@
+winget install Python.Python.3.12
+cd "C:\Users\Dhyan\Downloads\AI Model"
+py -3.12 -m venv .venv
+
+python --version
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python check_setup.py --weights best.pt
+
+.venv\Scripts\activate
+python process_video.py "traffic.mp4" --weights best.pt --conf 0.2 --imgsz 1280 --annotated-dir output\annotated
+
+yolo predict model=best.pt source="traffic.mp4" conf=0.15 imgsz=1280 save=True
+
+python search_plates.py plates
+python search_plates.py search GJ01AB1234

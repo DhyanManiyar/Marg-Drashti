@@ -47,6 +47,10 @@ Smart India Hackathon 2026, BEL problem statement 26127. Team Vyuh’s prototype
 
 The browser supplies a public project credential. The checked-in Hono handlers contain no per-operator authorization for alert, watchlist or scan mutations. Hosting gateway and database policies require separate verification. `Documents/Project Info.txt` contains database credential material in tracked source. Treat it as exposed and rotate or revoke it through the owning account before sharing the repository or connecting real feeds.
 
+## Offline video ANPR
+
+[AI Model/](<AI Model/>) adds a separate Python pipeline. `process_video.py` runs a plate-specific YOLO detector, ByteTrack and the selected Awiros or PaddleOCR engine on local clips. It stores per-clip plate appearances and evidence in SQLite for `search_plates.py`. It has no caller in the React app or the existing FastAPI scanner. See [AI_MODEL_ANALYSIS.md](AI_MODEL_ANALYSIS.md) for the checkpoint inventory, runtime checks, data contracts and cross-camera integration gaps.
+
 ## Research, submission and assets
 
 - [PS26127_Master_Documentation.md](PS26127_Master_Documentation.md) covers requirements, domain analysis, proposed architecture, data model, user roles and fact corrections. The copy in `src/imports` is byte-identical. `src/imports/pasted_text` contains an extended research brief and the four PNGs show historical design and scanner states.
@@ -57,7 +61,7 @@ The browser supplies a public project credential. The checked-in Hono handlers c
 
 - `npm run build` passed. Vite warned about future native config loader compatibility and a roughly 1.02 MB minified JavaScript chunk.
 - `node node_modules/typescript/bin/tsc --noEmit` failed. `CityMap.tsx` references missing `ROAD_EDGES` and camera `x/y`. `localAnpr.ts` assumes a Tesseract `Page.words` shape absent from its types. Scanner has unresolved Gemini settings symbols and an out-of-contract engine label. Alerts has an invalid `truncate` style property.
-- Both Python modules parsed successfully. The bundled interpreter lacked the inference dependencies, so model execution, accuracy, and end-to-end throughput remain unverified. No configured application test suite or checked-in labeled multi-camera benchmark was found.
+- Both original Python entry points parsed successfully. The audit did not execute those two entry points with models. The later offline `AI Model/` pipeline has its own unit and smoke test results in [AI_MODEL_ANALYSIS.md](AI_MODEL_ANALYSIS.md). A labeled multi-camera benchmark remains unavailable in the reviewed files.
 - Git was on `main` tracking `origin/main`. `package-lock.json` was already modified. Checking normal LFS status required writing to protected `.git/lfs`, so binary change status remains unverified.
 
 See [SIH 26127 engineering analysis](SIH_26127_ANALYSIS.md) for requirement coverage and the proposed demonstration scope.

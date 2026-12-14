@@ -20,3 +20,8 @@ logs/
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+# Local ANPR output and test footage.
+/AI Model/output/
+/AI Model/traffic*.mp4
+/AI Model/.venv/

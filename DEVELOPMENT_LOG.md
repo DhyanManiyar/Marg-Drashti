@@ -75,3 +75,38 @@ Read this log before working on the project. It records changes and findings tha
 - **Changes** — Added `AI Model/.venv/` to `.gitignore`.
 - **Verification** — Git listed 50,704 tracked paths under the virtual environment. GitHub named two of its binaries in the rejection.
 - **Handoff** — Exclude the virtual environment, generated output and test clips from the commits being published. Keep the local environment for running the model.
+
+### 2026-12-14 | Codex | Combined local YOLO plate datasets
+
+- **Purpose** — Combine license-plate-dataset and Roboflow v2–v4 without counting the same frame repeatedly.
+- **Changes** — Added `/Dataset/` to `.gitignore`. Run `AI Model/merge_datasets.py` with the model environment to rebuild from the four original folders after moving any existing `Dataset/combined` aside. It writes class 0 as license_plate, data.yaml, manifest.csv and SOURCES.txt. It groups recognizable video sequences before splitting 80/10/10 and keeps the last source in sorted traversal for overlapping single-box alternatives.
+- **Verification** — Git ignores both inputs and outputs. All 8,647 pairs yielded 4,459 distinct decoded images and 5,496 boxes. All v2/v3 samples recur in v4. Ultralytics resolved the YAML and checks confirmed matching image and label stems, valid bounds and no shared pixel hashes or identified sequences across train (3,567), val (446) and test (446).
+- **Handoff** — Review 339 empty labels and 45 conflicting pairs (IoU at least 0.5, flagged in the manifest). Three boxes were clipped for rounding. Unidentified near-duplicates may remain. Confirm the first dataset's license before redistribution. No training was run.
+
+### 2026-12-14 | Codex | Compared frame-by-frame SAHI and normal plate detection
+
+- **Purpose** — Measure how slicing affects detections and CPU time on traffic.mp4 without tracking.
+- **Changes** — In `AI Model/`, added `sliced_detector.py`, `compare_sahi.py`, `sahi_report.py` and `test_sahi.py`. Installed and pinned SAHI 0.12.8 in the virtual environment and requirements.txt. The process_video.py flag `--sahi` requires `--frame-by-frame`. Four overlapping slices supplement full-frame prediction with IoS suppression at 0.5. README.md covers usage and a proposed RT-DETRv2 migration.
+- **Verification** — 68 tests passed. All 606 frames of traffic.mp4 ran through best.pt at 1280 and 0.15. Normal yielded 1,005 boxes across 496 frames (92.49 s), SAHI 1,472 across 593 (444.70 s including the reused full pass). Timings exclude decoding, OCR and rendering and include some concurrent testing. Verified 606 frames and final frame playback in `output/sahi_comparison/comparison.mp4`. A separate three-frame Awiros smoke test stored six detections with text.
+- **Handoff** — Review `output/sahi_comparison/sahi_only.jpg`, frames.csv, frames.jsonl and summary.json. Frames 158 and 438 show non-plate text. Label representative frames before claiming recall gains. RT-DETRv2 remains a proposal. The existing untracked root Dataset.zip is outside the Dataset/ ignore rule.
+
+### 2026-12-14 | Codex | Added COCO export and optional RT-DETRv2-S
+
+- **Purpose** — Keep YOLO26n as the default and prepare a separate small transformer model for comparison.
+- **Changes** — Added /Dataset.zip to .gitignore. The merged data now lives directly in Dataset/. Under AI Model, convert_coco.py --zip generated three annotations/instances_*.json files and plates_coco.zip in Dataset/. Added test_convert_coco.py, train_rtdetrv2_s.ipynb and rtdetr_detector.py. Updated process_video.py, compare_sahi.py and README.md for optional frame-only inference with --detector rtdetrv2-s. Installed Transformers 4.57.3 in the venv. The original archive, labels and best.pt remain intact.
+- **Verification** — All 70 tests passed. Checked ZIP CRCs and loaded all splits with pycocotools. Verified 4,459 image dimensions and round-tripped 5,496 boxes within 1e-8 normalized error, retaining 339 empty images. A small CPU test with random weights ran training, COCO evaluation, checkpoint save and adapter reload. Loaded best.pt and the Transformers detector class in the same environment.
+- **Handoff** — Run the notebook with plates_coco.zip in a GPU runtime. Five epochs are an initial trial. Pretrained GPU training and comparative accuracy have not been tested. Use separate database and crop paths per model.
+
+### 2026-12-15 | Codex | Verified the downloaded RT-DETRv2-S checkpoint
+
+- **Purpose** — Test the Colab model alongside best.pt without tracking, OCR or slicing.
+- **Changes** — Verified ZIP integrity and extracted AI Model/rtdetrv2_s_plates.zip to AI Model/output/rtdetrv2_s_plates/. Saved paired predictions, validation sweep and comparison.mp4 under AI Model/output/paired_640/. No checkpoint or detector code was replaced.
+- **Verification** — At 640 on 446 validation images with 425 boxes, greedy one-to-one IoU >= 0.5 matching and the best F1 thresholds tried gave YOLO26n 170 TP and 4 FP at 0.25, RT-DETRv2-S 167 TP and 10 FP at 0.105. RT-DETRv2-S returned no boxes at 0.25. The 277-image video subset accounted for 256 labels, of which YOLO matched 2 and RT-DETR matched 5. Verified all 606 frames and last-frame decoding of the comparison. At the selected thresholds traffic.mp4 yielded 117 YOLO and 3,833 RT-DETR boxes. The overlapping CPU runs are unsuitable for timing comparisons.
+- **Handoff** — These are validation-tuned thresholds. Review traffic false positives and small plates before choosing a model. Test split untouched. The original ZIP remains untracked outside output/.
+
+### 2026-12-16 | Codex | Prepared 960-pixel RT-DETRv2-S training and checked YOLO settings
+
+- **Purpose** — Improve small-plate experiments while preserving the five-epoch baseline and explain the standalone YOLO count.
+- **Changes** — Added AI Model/train_rtdetrv2_s_960.ipynb. Read My Drive/MargDrashti/plates_coco.zip, start from PekingU weights and train up to 50 epochs with patience 10, differential learning rates, warm-up, cosine decay, AMP, accumulation, CCTV augmentation and optional crop training. Resume by run name. Save best ZIP, latest optimizer checkpoint, CSV and plots in Drive. Final test is opt-in.
+- **Verification** — Reduced CPU test with random weights trained, resumed, saved and reloaded the best ZIP and evaluated a validation subset. Checked box bounds on 200 augmentation trials. Cached traffic.mp4 predictions gave 117/259 YOLO boxes at 640 and 571/1,005 at 1280 for thresholds 0.25/0.15 respectively. Verified 606 frames and last-frame decoding of output/paired_640/standalone_vs_rt.mp4 with YOLO 1280/0.15 and RT 640/0.105.
+- **Handoff** — GPU training, AMP and Drive persistence require Colab verification. Use a new RUN for changed training settings. The new video compares operating settings, not matched-resolution accuracy.

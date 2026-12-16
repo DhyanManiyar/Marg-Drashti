@@ -16,6 +16,79 @@ Two OCR engines are supported (`--ocr`):
 - **`paddle`** — general-purpose PaddleOCR (PP-OCRv6). Does its own text detection + recognition;
   better if you process non-Indian plates too.
 
+## Frame-by-frame SAHI comparison
+
+From this folder in the activated environment, run
+
+```cmd
+python -m pip install sahi==0.12.8
+python compare_sahi.py traffic.mp4 --weights best.pt --conf 0.15 --imgsz 1280
+```
+
+This detection-only benchmark decodes every frame once. No tracking, OCR or
+database writes occur. Normal inference runs on the full frame. SAHI reuses
+that prediction and adds four overlapping tiles (20% overlap, rounded up).
+The adapter shifts each tile's boxes to original pixels and applies single-class
+NMS at 0.5 intersection over smaller area to suppress overlapping predictions.
+A tile edge can cut off a plate, so inspect crops before changing OCR defaults.
+SAHI timing includes the full-frame pass. Both timings exclude warm-up, video
+decoding and reporting.
+
+The timestamped folder in `output` (or a fresh `--out` directory) contains
+
+- `frames.jsonl` with zero-based frame, video seconds, original pixel xyxy boxes,
+  confidence and elapsed seconds for each method, including empty frames.
+- `frames.csv` and `summary.json` with counts and timings. Higher thresholds
+  filter saved predictions. A detection is a box on one frame, not a vehicle count.
+- `comparison.mp4` with matched boxes in green (SAHI coordinates shown),
+  SAHI-only in cyan and normal-only in orange. Matching is one-to-one at IoU
+  of at least 0.5 on the same frame. An unmatched box may reflect a localization
+  change or a false positive. `sahi_only.jpg` samples up to 24 extra boxes when present.
+
+To run sliced detection with the existing enhanced-crop OCR and SQLite workflow
+on every frame, use separate destinations for this experiment.
+
+```cmd
+python process_video.py traffic.mp4 --frame-by-frame --sahi --stride 1 --weights best.pt --conf 0.15 --imgsz 1280 --ocr awiros --db output/sahi.db --crops-dir output/sahi_crops
+```
+
+Create `output` first if running the OCR command before the benchmark.
+Omit `--sahi` for full-frame inference. SAHI requires `--frame-by-frame`.
+
+### Optional RT-DETRv2-S alongside YOLO26n
+
+YOLO stays the default. Run commands from AI Model with the venv active.
+The current data.yaml, images and labels are directly under ../Dataset.
+Regenerate the COCO files after any label edits with `python convert_coco.py --zip`.
+For a nested merge use `--root ../Dataset/combined`. The converter reads the
+existing splits, keeps empty images and writes annotations/instances_{train,val,test}.json
+and plates_coco.zip under the selected root. The ZIP includes images, COCO files
+and SOURCES.txt. YOLO annotations and Dataset.zip stay unchanged.
+
+For image dimensions W,H the normalized YOLO fields cx,cy,w,h become a COCO
+pixel box `[(cx-w/2)*W, (cy-h/2)*H, w*W, h*H]`. Class 0 is license_plate.
+Each file_name is relative to images/<split>. Expected counts are 3,567/446/446
+images and 4,611/425/460 boxes.
+
+1. Open train_rtdetrv2_s.ipynb in Colab with GPU enabled. Upload plates_coco.zip
+   to /content, run the cells and download the best validation checkpoint.
+   Five epochs are a starting experiment. The notebook fine-tunes
+   [PekingU RT-DETRv2-S](https://huggingface.co/PekingU/rtdetr_v2_r18vd).
+2. Extract the model files directly into output/rtdetrv2_s_plates. Install
+   `python -m pip install transformers==4.57.3` in the local environment.
+3. Run paired benchmarks using the same resolution, then OCR with a separate
+   database and crop path. Add --sahi to the OCR command for sliced inference.
+
+```cmd
+python compare_sahi.py traffic.mp4 --weights best.pt --imgsz 640 --conf 0.25
+python compare_sahi.py traffic.mp4 --detector rtdetrv2-s --weights output/rtdetrv2_s_plates --imgsz 640 --conf 0.25
+python process_video.py traffic.mp4 --frame-by-frame --detector rtdetrv2-s --weights output/rtdetrv2_s_plates --imgsz 640 --conf 0.25 --db output/rtdetr.db --crops-dir output/rtdetr_crops
+```
+
+The video reports measure coverage and latency. For accuracy, tune thresholds
+on validation data and compare recall at matched precision on unseen plates.
+Check for overlap with the original YOLO training set before using the test split.
+
 ## Setup (Windows)
 
 **You need Python 3.12 (or 3.13, 3.11, 3.10, 3.9).** PaddlePaddle, which PaddleOCR depends on, has no

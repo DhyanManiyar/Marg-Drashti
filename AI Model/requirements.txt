@@ -1,6 +1,7 @@
 # Use a virtual environment with Python 3.9 - 3.13 (3.12 recommended).
 # Python 3.14 will NOT work: PaddlePaddle has no installers for it.
 ultralytics        # YOLO + ByteTrack (installs opencv, numpy, torch)
+sahi==0.12.8       # sliced detection in frame mode
 opencv-python
 numpy
 paddlepaddle       # Paddle backend for BOTH OCR engines (CPU). NVIDIA GPU users can swap for paddlepaddle-gpu

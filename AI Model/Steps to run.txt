@@ -1,12 +1,3 @@
-winget install Python.Python.3.12
-cd "C:\Users\Dhyan\Downloads\AI Model"
-py -3.12 -m venv .venv
-
-python --version
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python check_setup.py --weights best.pt
-
 .venv\Scripts\activate
 python process_video.py "traffic.mp4" --weights best.pt --conf 0.2 --imgsz 1280 --annotated-dir output\annotated
 
@@ -14,3 +5,12 @@ yolo predict model=best.pt source="traffic.mp4" conf=0.15 imgsz=1280 save=True
 
 python search_plates.py plates
 python search_plates.py search GJ01AB1234
+
+
+
+
+python compare_sahi.py traffic.mp4 --weights best.pt --conf 0.15 --imgsz 1280
+
+python process_video.py traffic.mp4 --weights best.pt --frame-by-frame --sahi --ocr awiros --conf 0.25 --imgsz 1280 --stride 1 --db output/sahi.db --crops-dir output/sahi_crops --annotated-dir output/sahi_annotated
+
+python search_plates.py --db output/sahi.db detections

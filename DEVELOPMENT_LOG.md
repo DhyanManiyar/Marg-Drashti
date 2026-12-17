@@ -179,3 +179,19 @@ Read this log before working on the project. It records changes and findings tha
 - **Changes** — Integrated AI_MODEL_ANALYSIS.md and roboflow-class-1-image-ids.txt from a888a2a2. Retained the seven incoming log entries followed by the two local entries from 4ba7b4a9 and the local .gitignore rule for AI Model/rt960_v1/.
 - **Verification** — Compared the combined log with the complete incoming text plus the local additions relative to a1fefc6b. Both research files match the incoming commit. Git ignores latest.pt.
 - **Handoff** — This merge changes documentation, research data and ignore rules only. The OCR runtime is unchanged.
+
+### 2026-12-16 | Codex | Planned video OCR in the scanner
+
+- **Purpose** — Review the image scanner and video pipeline for incremental results. Investigation only, no runtime changes.
+- **Findings** — Checked src/views/Scanner.tsx, src/services/api.ts, python/paddle_anpr_service.py and AI Model/{process_video,pipeline,database}.py. The image API has no video job stream. RT-DETRv2-S and SAHI require frame mode and the pipeline saves results at the end.
+- **Verification** — Read-only query of local AI Model/frame_plates.db found 644 detections for one video, 230 format matches and 117 distinct matching strings. No inference or accuracy test.
+- **Next** — Replay timestamped detections in a video tab, then connect a worker with incremental events and preserve uncertain reads for review.
+
+### 2026-12-16 | Codex | Synced RT960 notes and preserved scanner planning
+
+- Fast-forwarded main from a888a2a to e644b32 and restored the local scanner planning entry in DEVELOPMENT_LOG.md. Verified the complete upstream log plus the local addition against the backup and confirmed .gitignore matches origin/main.
+- The new ignore rule covers AI Model/rt960_v1/. No runtime, API, schema or setup changes. Local notes remain uncommitted.
+
+### 2026-12-16 | Codex | Shared scanner planning and sync notes
+
+- Included the two previously uncommitted entries in DEVELOPMENT_LOG.md. Verified main matched origin/main at e644b32 and the diff only appended notes. Git whitespace checks passed. No setup or runtime changes.

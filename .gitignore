@@ -25,6 +25,7 @@ logs/
 /AI Model/output/
 /AI Model/traffic*.mp4
 /AI Model/.venv/
+/AI Model/rt960_v1/
 
 # Local ANPR datasets and merged training files
 /Dataset/

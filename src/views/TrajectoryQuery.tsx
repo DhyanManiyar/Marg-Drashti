@@ -1,7 +1,35 @@
-import { useState, useEffect } from "react";
-import LeafletMap from "../components/LeafletMap";
-import { VEHICLES, SEARCH_SUGGESTIONS, getCameraById, type Vehicle } from "../data/mock";
-import { Search, AlertTriangle, Clock, MapPin, Camera, Gauge, Route, ChevronDown, ChevronUp, Users, Zap, Eye } from "lucide-react";
+import TrajectoryFilters, { action, field } from "./TrajectoryFilters"
+import {
+  defaults,
+  findJourneys,
+  sampleJourneys,
+  names,
+  type Journey,
+  type Sighting,
+  type Filters,
+} from "../services/trajectory"
+import { useState, useEffect, useRef } from "react"
+import LeafletMap from "../components/LeafletMap"
+import { getCameraById } from "../data/mock"
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  X,
+  Search,
+  AlertTriangle,
+  Clock,
+  MapPin,
+  Camera,
+  Gauge,
+  Route,
+  ChevronDown,
+  ChevronUp,
+  Users,
+  Zap,
+  Eye,
+} from "lucide-react"
 
 const CO_SIGHTED: Record<string, { plate: string; camera: string; timeDelta: string; type: string }[]> = {
   "GJ01MF4821": [
@@ -174,126 +202,366 @@ interface TrajectoryQueryProps {
   onClearInitialPlate?: () => void;
 }
 
-export default function TrajectoryQuery({ initialPlate, onClearInitialPlate }: TrajectoryQueryProps) {
-  const [query, setQuery] = useState(initialPlate ?? "");
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [vehicle, setVehicle] = useState<Vehicle | null>(null);
-  const [selectedHop, setSelectedHop] = useState<number | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [notFound, setNotFound] = useState(false);
-
+export default function TrajectoryQuery({
+  initialPlate,
+  onClearInitialPlate,
+}: TrajectoryQueryProps) {
+  const [data] = useState(sampleJourneys)
+  const [applied, setApplied] = useState<Filters>({
+    ...defaults,
+    plate: initialPlate ?? "",
+    mode: initialPlate ? "Exact" : "Partial",
+  })
+  const [draft, setDraft] = useState(applied)
+  const [selected, setSelected] = useState("")
+  const [sort, setSort] = useState("Best match")
+  const [revision, refresh] = useState(0)
   useEffect(() => {
-    if (initialPlate) {
-      setQuery(initialPlate);
-      const found = VEHICLES.find(v => v.plate === initialPlate);
-      setSearching(true);
-      setTimeout(() => {
-        setSearching(false);
-        if (found) { setVehicle(found); setNotFound(false); }
-        else { setVehicle(null); setNotFound(true); }
-        onClearInitialPlate?.();
-      }, 800);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const filtered = SEARCH_SUGGESTIONS.filter(s => s.toLowerCase().includes(query.toLowerCase()) && s !== query);
-
-  const handleSearch = (plate?: string) => {
-    const p = (plate || query).toUpperCase().replace(/\s/g, "");
-    if (!p) return;
-    setQuery(p);
-    setShowSuggestions(false);
-    setSearching(true);
-    setNotFound(false);
-    setSelectedHop(null);
-    setTimeout(() => {
-      const found = VEHICLES.find(v => v.plate === p);
-      setSearching(false);
-      if (found) { setVehicle(found); setNotFound(false); }
-      else { setVehicle(null); setNotFound(true); }
-    }, 800);
-  };
-
-  const trajectoryHops = vehicle?.trajectory.filter(h => h.cameraId) ?? [];
-  const highlightId = selectedHop !== null ? trajectoryHops[selectedHop]?.cameraId : undefined;
-
+    if (initialPlate) onClearInitialPlate?.()
+  }, [initialPlate, onClearInitialPlate])
+  const results = findJourneys(data, applied)
+  if (sort === "Most sightings")
+    results.sort((a, b) => b.matches.length - a.matches.length)
+  if (sort === "Latest")
+    results.sort((a, b) =>
+      when(b.matches[b.matches.length - 1]).localeCompare(
+        when(a.matches[a.matches.length - 1]),
+      ),
+    )
+  const result = results.find((r) => r.vehicle.plate === selected) ?? results[0]
+  function apply(f: Filters) {
+    setDraft(f)
+    setApplied(f)
+    setSelected("")
+    refresh((n) => n + 1)
+  }
+  const chips = (Object.keys(applied) as Array<keyof Filters>).flatMap((k) => {
+    const v = applied[k]
+    if (k === "mode" || !v.length) return []
+    return (Array.isArray(v) ? v : [v]).map((text) => ({ k, text }))
+  })
   return (
-    <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-      {/* Left panel */}
-      <div style={{ width: 380, borderRight: "1px solid #E0E3EA", background: "#fff", display: "flex", flexDirection: "column", overflow: "hidden" }}>
-        {/* Search */}
-        <div style={{ padding: "18px 18px 14px", borderBottom: "1px solid #E0E3EA" }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: "#8C96AA", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-            Plate Number Search
-          </div>
-          <div style={{ position: "relative" }}>
-            <Search size={13} color="#8C96AA" style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)" }} />
-            <input
-              value={query}
-              onChange={e => { setQuery(e.target.value.toUpperCase()); setShowSuggestions(true); setNotFound(false); }}
-              onKeyDown={e => { if (e.key === "Enter") handleSearch(); if (e.key === "Escape") setShowSuggestions(false); }}
-              onFocus={e => { setShowSuggestions(true); e.currentTarget.style.borderColor = "#2455E8"; e.currentTarget.style.background = "#fff"; }}
-              onBlur={e => { setTimeout(() => setShowSuggestions(false), 150); e.currentTarget.style.borderColor = "#E0E3EA"; e.currentTarget.style.background = "#F8F9FB"; }}
-              placeholder="e.g. GJ01MF4821"
-              style={{
-                width: "100%", padding: "9px 11px 9px 32px",
-                fontSize: 14, fontFamily: "var(--font-mono)", fontWeight: 600, letterSpacing: "0.05em",
-                border: "1.5px solid #E0E3EA", borderRadius: 7, outline: "none",
-                color: "#0C1829", background: "#F8F9FB", boxSizing: "border-box",
-              }}
-            />
-            {showSuggestions && filtered.length > 0 && (
-              <div style={{
-                position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0,
-                background: "#fff", border: "1px solid #E0E3EA", borderRadius: 8,
-                boxShadow: "0 4px 20px rgba(12,24,41,0.08)", overflow: "hidden", zIndex: 100,
-              }}>
-                {filtered.slice(0, 6).map(s => {
-                  const v = VEHICLES.find(vv => vv.plate === s);
-                  return (
-                    <button key={s} onMouseDown={() => handleSearch(s)} style={{
-                      width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
-                      padding: "8px 12px", border: "none", background: "none", cursor: "pointer",
-                      borderBottom: "1px solid #F4F5F7",
-                    }} onMouseEnter={e => (e.currentTarget.style.background = "#F4F5F7")} onMouseLeave={e => (e.currentTarget.style.background = "none")}>
-                      <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 13, color: "#0C1829" }}>{s}</span>
-                      {v?.blacklisted && <span style={{ fontSize: 9, fontWeight: 700, background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA", borderRadius: 4, padding: "1px 5px" }}>BLACKLISTED</span>}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-          <button
-            onClick={() => handleSearch()}
-            disabled={searching || !query}
-            style={{
-              width: "100%", marginTop: 7, padding: "9px",
-              background: searching || !query ? "#F4F5F7" : "#2455E8",
-              color: searching || !query ? "#8C96AA" : "#fff",
-              border: "none", borderRadius: 7, cursor: searching || !query ? "not-allowed" : "pointer",
-              fontSize: 12, fontWeight: 700, transition: "background 0.15s",
+    <section className="@container flex-1 min-w-0 overflow-y-auto p-4 text-xs [&_button]:cursor-pointer [&_button:disabled]:cursor-default [&_button:disabled]:opacity-40">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-white p-3">
+        <label
+          className={
+            field +
+            " flex flex-1 basis-48 items-center gap-2 focus-within:border-blue"
+          }
+        >
+          <Search size={16} className="text-text-muted" />
+          <input
+            onKeyDown={(e) => {
+              if (e.key === "Enter") apply(draft)
             }}
+            type="search"
+            list="demo-plates"
+            aria-label="Number plate"
+            className="w-full min-w-0 uppercase outline-none placeholder:normal-case"
+            placeholder="Plate or partial number"
+            maxLength={24}
+            value={draft.plate}
+            onChange={(e) => setDraft({ ...draft, plate: e.target.value })}
+          />
+        </label>
+        <datalist id="demo-plates">
+          {data.map((v) => (
+            <option key={v.plate} value={v.plate} />
+          ))}
+        </datalist>
+        <select
+          className={field}
+          aria-label="Match mode"
+          value={draft.mode}
+          onChange={(e) => setDraft({ ...draft, mode: e.target.value })}
+        >
+          {["Partial", "Exact", "Similar"].map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+        <TrajectoryFilters
+          value={draft}
+          apply={apply}
+          count={chips.filter((c) => c.k !== "plate").length}
+        />
+        <button onClick={() => apply(draft)} className={action}>
+          <Search size={14} />
+          Search
+        </button>
+        <button
+          type="button"
+          className="px-2 font-semibold text-text-muted"
+          onClick={() => apply(defaults)}
+        >
+          Reset all
+        </button>
+        <div className="flex w-full flex-wrap items-center gap-2 text-[11px] text-text-muted">
+          {chips.map(({ k, text }) => (
+            <button
+              type="button"
+              className="flex items-center gap-1 rounded-full bg-blue-light px-2.5 py-1 font-semibold text-blue"
+              key={k + text}
+              onClick={() => {
+                const v = applied[k]
+                apply({
+                  ...applied,
+                  [k]: Array.isArray(v) ? v.filter((x) => x !== text) : "",
+                })
+              }}
+            >
+              {k === "plate" ? applied.mode : names[k]} · {text}
+              <X size={12} />
+            </button>
+          ))}
+          {draft.mode === "Similar"
+            ? "Same length, up to one different character. Verify each match."
+            : draft.mode === "Partial"
+              ? "Use ? for one character or * for several, e.g. GJ01??4821."
+              : "Full registration required for plate matching."}
+          <span className="ml-auto">Demo data · Sample dates in IST</span>
+        </div>
+      </div>
+      {!result ? (
+        <div className="mt-4 rounded-xl border border-border bg-white p-10 text-center">
+          <h2 className="mb-2 text-base font-bold">No matching sightings</h2>Try
+          a wider time window or remove a filter.{" "}
+          <button
+            className="font-bold text-blue"
+            onClick={() => apply(defaults)}
           >
-            {searching ? "Searching…" : "Reconstruct Trajectory"}
+            Show all vehicles
           </button>
         </div>
-
-        {/* Scrollable results */}
-        <div style={{ flex: 1, overflowY: "auto" }}>
-          {notFound && (
-            <div style={{ padding: "28px 20px", textAlign: "center" }}>
-              <Search size={28} color="#E0E3EA" style={{ marginBottom: 10 }} />
-              <div style={{ fontSize: 13, fontWeight: 600, color: "#5C6880", marginBottom: 5 }}>No trajectory found</div>
-              <div style={{ fontSize: 11, color: "#8C96AA" }}>
-                No detections for <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700 }}>{query}</span> in the last 24 hours.
-              </div>
+      ) : (
+        <div className="mt-4 grid items-start gap-4 @min-[820px]:grid-cols-[285px_minmax(0,1fr)]">
+          <aside className="min-w-0 overflow-hidden rounded-xl border border-border bg-white">
+            <header className="flex items-center justify-between p-3">
+              <strong aria-live="polite">
+                {results.length} vehicle{results.length !== 1 ? "s" : ""}
+              </strong>
+              <select
+                aria-label="Sort results"
+                className="text-text-muted"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option>Best match</option>
+                <option>Latest</option>
+                <option>Most sightings</option>
+              </select>
+            </header>
+            <div className="flex max-h-[65dvh] overflow-auto @min-[820px]:block">
+              {results.map(({ vehicle: v, matches }) => {
+                const last = matches[matches.length - 1]
+                return (
+                  <button
+                    key={v.plate}
+                    aria-pressed={result.vehicle === v}
+                    className="block w-full min-w-52 shrink-0 border-t border-border p-3 text-left hover:bg-surface aria-pressed:bg-blue-light aria-pressed:shadow-[inset_3px_0_#2455e8]"
+                    onClick={() => setSelected(v.plate)}
+                  >
+                    <span className="flex items-center justify-between">
+                      <strong className="font-mono text-sm">{v.plate}</strong>
+                      {v.blacklisted && (
+                        <span className="text-[10px] font-bold text-red">
+                          Flagged
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-1 block text-text-muted">
+                      {v.color} · {v.make}
+                    </span>
+                    <span className="mt-2 block text-[11px] text-text-muted">
+                      <b className="text-blue">
+                        {matches.length} of {v.trajectory.length}
+                      </b>{" "}
+                      · {last.date.slice(5)} {last.timestamp}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
-          )}
+          </aside>
+          <JourneyView key={revision + result.vehicle.plate} {...result} />
+        </div>
+      )}
+    </section>
+  )
+}
 
-          {vehicle && !searching && (
-            <>
+function when(h: Sighting) {
+  return h.date + " " + h.timestamp
+}
+
+function JourneyView({
+  vehicle,
+  matches,
+}: {
+  vehicle: Journey
+  matches: Sighting[]
+}) {
+  const [only, filter] = useState(false)
+  const [index, seek] = useState(vehicle.trajectory.indexOf(matches[0]))
+  const [playing, play] = useState(false)
+  const [rate, speed] = useState(1)
+  const hops = only ? matches : vehicle.trajectory
+  const hop = hops[index]
+  const timeline = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const bar = timeline.current
+    const button = bar?.children[index]
+    if (bar && button instanceof HTMLElement)
+      bar.scrollLeft = button.offsetLeft - (bar.clientWidth - button.offsetWidth) / 2
+  }, [index, only])
+  const last = hops.length - 1
+  function go(i: number) {
+    play(false)
+    seek(i)
+  }
+  useEffect(() => {
+    if (!playing) return
+    if (index >= last) {
+      play(false)
+      return
+    }
+    const timer = setTimeout(() => seek(index + 1), 1800 / rate)
+    return () => clearTimeout(timer)
+  }, [index, playing, last, rate])
+  return (
+    <article className="min-w-0 overflow-hidden rounded-xl border border-border bg-white">
+      <header className="flex flex-wrap items-center gap-2 p-3.5">
+        <Route size={18} className="text-blue" />
+        <strong className="font-mono text-sm">{vehicle.plate}</strong>
+        <span className="text-text-muted">
+          {vehicle.make} · {vehicle.type}
+        </span>
+        <label className="ml-auto flex items-center gap-2 font-semibold">
+          <input
+            type="checkbox"
+            className="accent-blue"
+            checked={only}
+            onChange={(e) => {
+              const next = e.target.checked
+              filter(next)
+              go(
+                Math.max(0, (next ? matches : vehicle.trajectory).indexOf(hop)),
+              )
+            }}
+          />
+          Matches only
+        </label>
+      </header>
+      <div className="relative isolate h-[clamp(220px,39dvh,520px)]">
+        <LeafletMap
+          mode="trajectory"
+          selectedPlate={vehicle.plate}
+          trajectoryHops={hops}
+          highlightCameraId={hop.cameraId}
+          vehicleInfo={vehicle}
+          onCameraClick={(cam) => {
+            const i = hops.findIndex((h) => h.cameraId === cam.id)
+            if (i >= 0) go(i)
+          }}
+        />
+      </div>
+      <div className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <MapPin size={15} className="text-blue" />
+          <strong>{getCameraById(hop.cameraId)?.name}</strong>
+          <span className="text-text-muted">
+            {hop.cameraId} · {hop.direction}
+          </span>
+          <span className="ml-auto font-mono">{when(hop)}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-text-muted">
+          <button
+            aria-label="Previous sighting"
+            disabled={!index}
+            onClick={() => go(index - 1)}
+          >
+            <SkipBack size={16} />
+          </button>
+          <button
+            disabled={!last}
+            className={action}
+            onClick={() => {
+              if (index === last) seek(0)
+              play(!playing)
+            }}
+          >
+            {playing ? <Pause size={14} /> : <Play size={14} />}
+            {playing ? "Pause" : "Play route"}
+          </button>
+          <button
+            aria-label="Next sighting"
+            disabled={index === last}
+            onClick={() => go(index + 1)}
+          >
+            <SkipForward size={16} />
+          </button>
+          <select
+            value={rate}
+            aria-label="Playback speed"
+            onChange={(e) => speed(+e.target.value)}
+          >
+            {[0.5, 1, 2, 4].map((n) => (
+              <option value={n} key={n}>
+                {n}×
+              </option>
+            ))}
+          </select>
+          <span className="ml-auto">
+            Sighting {index + 1} / {hops.length} · Plate score{" "}
+            {Math.round(hop.plateScore * 100)}%
+          </span>
+        </div>
+        <div ref={timeline} className="relative flex overflow-auto pb-1">
+          {hops.map((h, i) => (
+            <button
+              key={i}
+              onClick={() => go(i)}
+              aria-pressed={i === index}
+              className="min-w-[76px] flex-1 rounded-lg py-2 text-center font-mono text-[11px] text-text-muted hover:bg-surface aria-pressed:bg-blue-light aria-pressed:text-blue"
+            >
+              <span className="flex items-center">
+                <span className="h-0.5 flex-1 bg-border" />
+                <span
+                  className={
+                    "size-3 rounded-full " +
+                    (i === index
+                      ? "bg-navy ring-4 ring-blue/20"
+                      : matches.includes(h)
+                        ? "bg-blue"
+                        : "bg-border-strong")
+                  }
+                />
+                <span className="h-0.5 flex-1 bg-border" />
+              </span>
+              <strong className="mt-2 block">{h.timestamp}</strong>
+              {h.cameraId}
+            </button>
+          ))}
+        </div>
+        <p className="text-[11px] text-text-muted">
+          Dark dot marks selection. Blue dots mark other matches. Lines connect camera observations. Playback
+          steps through sightings at equal intervals.
+        </p>
+        <HopCard
+          key={vehicle.trajectory.indexOf(hop)}
+          hop={hop}
+          camera={getCameraById(hop.cameraId)}
+          index={index}
+          isSelected
+          onClick={() => go(index)}
+          cropUrl={
+            CROP_IMAGES[vehicle.trajectory.indexOf(hop) % CROP_IMAGES.length]
+          }
+        />
+      </div>
+      <details className="border-t border-border">
+        <summary className="cursor-pointer p-4 font-semibold">
+          Full journey summary, flags & co-sightings
+        </summary>
               {/* Vehicle header */}
               <div style={{ padding: "14px 16px", borderBottom: "1px solid #E0E3EA" }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
@@ -359,27 +627,6 @@ export default function TrajectoryQuery({ initialPlate, onClearInitialPlate }: T
                   </div>
                 </div>
               )}
-
-              {/* Hop cards */}
-              <div style={{ padding: "10px 14px" }}>
-                <div style={{ fontSize: 10, fontWeight: 600, color: "#8C96AA", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.06em", display: "flex", alignItems: "center", gap: 5 }}>
-                  <MapPin size={10} />
-                  {trajectoryHops.length} Hops · Click to highlight on map · Expand for evidence
-                </div>
-                {trajectoryHops.map((hop, i) => (
-                  <div key={i} className="fade-in" style={{ animationDelay: `${i * 50}ms`, opacity: 0 }}>
-                    <HopCard
-                      hop={hop}
-                      index={i}
-                      camera={getCameraById(hop.cameraId)}
-                      isSelected={selectedHop === i}
-                      onClick={() => setSelectedHop(selectedHop === i ? null : i)}
-                      cropUrl={CROP_IMAGES[i % CROP_IMAGES.length]}
-                    />
-                  </div>
-                ))}
-              </div>
-
               {/* Co-sighted vehicles */}
               {vehicle && CO_SIGHTED[vehicle.plate] && (
                 <div style={{ padding: "10px 14px", borderTop: "1px solid #F0F1F5" }}>
@@ -406,89 +653,7 @@ export default function TrajectoryQuery({ initialPlate, onClearInitialPlate }: T
                   </div>
                 </div>
               )}
-            </>
-          )}
-
-          {/* Empty state */}
-          {!vehicle && !searching && !notFound && (
-            <div style={{ padding: "32px 18px", textAlign: "center" }}>
-              <div style={{ width: 44, height: 44, borderRadius: 10, background: "#F4F5F7", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 12px" }}>
-                <Search size={20} color="#C8CDD9" />
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "#5C6880", marginBottom: 5 }}>Enter a plate number</div>
-              <div style={{ fontSize: 11, color: "#8C96AA", lineHeight: 1.6, marginBottom: 14 }}>
-                Search by vehicle registration to reconstruct its complete city-wide trajectory.
-              </div>
-              <div style={{ fontSize: 10, color: "#8C96AA", marginBottom: 7 }}>Demo plates:</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 5, justifyContent: "center" }}>
-                {["GJ01MF4821", "DL8CAF0012", "22BH1234AB", "TN10AZ5521"].map(p => {
-                  const v = VEHICLES.find(vv => vv.plate === p);
-                  return (
-                    <button key={p} onClick={() => { setQuery(p); handleSearch(p); }} style={{
-                      fontFamily: "var(--font-mono)", fontSize: 11, fontWeight: 700,
-                      color: v?.blacklisted ? "#DC2626" : "#2455E8",
-                      background: v?.blacklisted ? "#FEF2F2" : "#EEF2FD",
-                      border: `1px solid ${v?.blacklisted ? "#FECACA" : "#C7D4F8"}`,
-                      borderRadius: 5, padding: "4px 9px", cursor: "pointer",
-                    }}>
-                      {p}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Real Leaflet map */}
-      <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
-        <LeafletMap
-          mode="trajectory"
-          selectedPlate={vehicle?.plate}
-          trajectoryHops={trajectoryHops}
-          highlightCameraId={highlightId}
-          vehicleInfo={vehicle ? { make: vehicle.make, color: vehicle.color, blacklisted: vehicle.blacklisted } : null}
-        />
-
-        {/* No trajectory overlay */}
-        {!vehicle && !searching && (
-          <div style={{
-            position: "absolute", inset: 0, zIndex: 400,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            background: "rgba(244,245,247,0.5)", pointerEvents: "none",
-          }}>
-            <div style={{ background: "rgba(255,255,255,0.9)", border: "1px solid #E0E3EA", borderRadius: 10, padding: "16px 24px", textAlign: "center" }}>
-              <div style={{ fontSize: 13, color: "#5C6880" }}>Search a plate to visualise its trajectory on the map</div>
-            </div>
-          </div>
-        )}
-
-        {/* Trajectory info card */}
-        {vehicle && (
-          <div style={{
-            position: "absolute", top: 12, right: 12, zIndex: 500,
-            background: "rgba(255,255,255,0.97)", border: "1px solid #E0E3EA",
-            borderRadius: 10, padding: "12px 16px",
-            boxShadow: "0 4px 20px rgba(12,24,41,0.07)", minWidth: 200,
-          }}>
-            <div style={{ fontSize: 9, color: "#8C96AA", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 3 }}>Active Trajectory</div>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: 16, fontWeight: 800, color: vehicle.blacklisted ? "#DC2626" : "#0C1829", letterSpacing: "0.06em" }}>
-              {vehicle.plate}
-            </div>
-            {vehicle.blacklisted && <div style={{ fontSize: 10, fontWeight: 700, color: "#DC2626", marginBottom: 2 }}>⚠ BLACKLISTED VEHICLE</div>}
-            <div style={{ fontSize: 11, color: "#5C6880", marginBottom: 8 }}>{vehicle.make} · {vehicle.color}</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-              <div style={{ fontSize: 10, color: "#5C6880", display: "flex", gap: 6, alignItems: "center" }}>
-                <div style={{ width: 20, height: 2.5, background: "#2455E8", borderRadius: 2 }} />
-                {trajectoryHops.length} camera hops
-              </div>
-              <div style={{ fontSize: 10, color: "#5C6880" }}>⏱ {vehicle.firstSeen} → {vehicle.lastSeen}</div>
-              {vehicle.totalDistance && <div style={{ fontSize: 10, color: "#5C6880" }}>📍 {vehicle.totalDistance} · avg {vehicle.avgSpeed} km/h</div>}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+      </details>
+    </article>
+  )
 }

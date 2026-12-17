@@ -268,11 +268,18 @@ function densityRadius(d: number): number {
 function FitBounds({ points }: { points: [number, number][] }) {
   const map = useMap();
   useEffect(() => {
-    if (points.length >= 2) {
+    if (points.length) {
       const bounds = L.latLngBounds(points);
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+      const fit = () => {
+        map.invalidateSize({ pan: false });
+        map.fitBounds(bounds, { padding: [38, 38], maxZoom: 14, animate: false });
+      };
+      fit();
+      const observer = new ResizeObserver(fit);
+      observer.observe(map.getContainer());
+      return () => observer.disconnect();
     }
-  }, [points.length, map]);
+  }, [JSON.stringify(points), map]);
   return null;
 }
 
@@ -348,7 +355,7 @@ export default function LeafletMap({
       />
 
       {/* Map controller to fly/zoom to selected area */}
-      <MapAreaController selectedArea={selectedArea} />
+      {mode !== "trajectory" && <MapAreaController selectedArea={selectedArea} />}
 
       {/* High-fidelity Canvas Heatmap Layer */}
       {heatmapMode !== "off" && <HeatmapCanvas heatmapMode={heatmapMode} />}
@@ -480,7 +487,7 @@ export default function LeafletMap({
         );
       })}
 
-      {mode === "trajectory" && pathPoints.length >= 2 && <FitBounds points={pathPoints} />}
+      {mode === "trajectory" && pathPoints.length > 0 && <FitBounds points={pathPoints} />}
     </MapContainer>
   );
 }

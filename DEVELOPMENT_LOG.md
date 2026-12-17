@@ -213,3 +213,14 @@ Read this log before working on the project. It records changes and findings tha
 - **Data** — src/data/traffic.json contains 644 frame_plates.db observations. Used AI Model/runs/detect/predict-2/traffic.avi (606 frames at 30 fps, 3840x2160) for the 720p traffic.mp4 and traffic-crops.jpg atlas, 16 columns of 112x56 tiles in row order. Checked sampled frame and crop alignment. Original crop paths were absent. Blue labels are embedded. No fresh inference or RT960 attribution.
 - **Checks** — Vite build passed. Headless Chrome checked playback, search, seek to frame 51, all 644 rows, 414 invalid-format CSV rows, upload isolation and switching to image scanning. TypeScript reports 35 existing errors across CityMap, localAnpr, Alerts and Scanner, none in changed files.
 - **Handoff** — Uploads stay in browser preview. Connect a video worker to the source subscription for RT960 and Awiros. Grouping uses exact plate strings. Review is based on format only. Replay data is packaged with the client, review suitability before public deployment.
+
+### 2026-12-17 | Codex | Planned trajectory search filters
+
+- **Purpose** — Review candidate vehicle search and route filtering in src/views/TrajectoryQuery.tsx, src/data/mock.ts and src/components/LeafletMap.tsx. Investigation only.
+- **Verification** — Inspected exact plate lookup, time-only sample sightings, camera locations, vehicle attributes and map paths. No runtime changes or tests.
+- **Handoff** — Match all sighting criteria on the same event, then show the selected vehicle's surrounding route with matches highlighted. Multi-day queries require dated sightings and video replay needs a camera and recording start.
+### 2026-12-17 | Codex | Implemented trajectory filters and camera timeline
+
+- **Purpose** — Update src/App.tsx, src/views/TrajectoryQuery.tsx, src/views/TrajectoryFilters.tsx and src/components/LeafletMap.tsx with multi-vehicle search, date and daily time windows, areas, cameras, vehicle and sighting attributes, removable filters, full/matched routes and selectable playback.
+- **Data** — src/services/trajectory.ts isolates synthetic IST dates across three days and matches criteria on individual sightings. Similar search allows one substitution. Playback uses equal steps and the map joins observed points. No Phase 3 integration.
+- **Verification** — Chrome checked wildcard search, an exact second and area, single match, reset, next, playback, pause and yesterday at 1366x768 and 649x544. Disabled external resources in the test so map tiles were not verified. Fixed Leaflet transition error on rapid resets. Production build and diff check passed. TypeScript reports 35 pre-existing issues across CityMap, localAnpr, Alerts and Scanner only.

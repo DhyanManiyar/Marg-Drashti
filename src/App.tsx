@@ -17,7 +17,7 @@ type View = "landing" | "live" | "trajectory" | "analytics" | "alerts" | "contro
 const VIEW_TITLES: Record<Exclude<View, "landing">, { title: string; subtitle: string }> = {
   live: { title: "Live Surveillance Map", subtitle: "Real-time ANPR network · Ahmedabad, Gujarat" },
   scanner: { title: "ANPR Scanner", subtitle: "Video analysis and image recognition" },
-  trajectory: { title: "Trajectory Query", subtitle: "Single-plate reconstruction across distributed cameras" },
+  trajectory: { title: "Trajectory Query", subtitle: "Search vehicles and replay camera sightings" },
   analytics: { title: "Traffic Analytics", subtitle: "City-wide flow analysis and congestion intelligence" },
   alerts: { title: "Alert Console", subtitle: "Active incidents, resolved events, and anomaly log" },
   control: { title: "Command & Control", subtitle: "Blacklist management, zone enforcement, camera registry" },

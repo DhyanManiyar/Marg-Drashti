@@ -111,6 +111,54 @@ Read this log before working on the project. It records changes and findings tha
 - **Verification** — Reduced CPU test with random weights trained, resumed, saved and reloaded the best ZIP and evaluated a validation subset. Checked box bounds on 200 augmentation trials. Cached traffic.mp4 predictions gave 117/259 YOLO boxes at 640 and 571/1,005 at 1280 for thresholds 0.25/0.15 respectively. Verified 606 frames and last-frame decoding of output/paired_640/standalone_vs_rt.mp4 with YOLO 1280/0.15 and RT 640/0.105.
 - **Handoff** — GPU training, AMP and Drive persistence require Colab verification. Use a new RUN for changed training settings. The new video compares operating settings, not matched-resolution accuracy.
 
+### 2026-12-15 | Codex | Compared plate image enhancement methods for OCR
+
+- **Purpose** — Help Team Vyuh choose an enhancement approach after the reported RT-DETRv2 detection improvement and isolate missed boxes from unreadable crops.
+- **Changes** — Added a source-backed comparison and paired evaluation plan to [AI_MODEL_ANALYSIS.md](AI_MODEL_ANALYSIS.md). Prioritized native-resolution crops, best-frame selection, and the existing OpenCV baseline, with targeted specialist experiments for motion blur and tiny plates.
+- **Verification** — Read `AI Model/detector.py`, `pipeline.py`, `ocr_engine.py`, and the CLI options. Confirmed the tracked and frame-by-frame enhancement paths differ. Checked published benchmark metric definitions and ran `git diff --check`. No new model, checkpoint or footage benchmark was executed.
+- **Handoff** — Confirm the new checkpoint format and compare the same labeled native-resolution crops and passages across variants. Check exact OCR matches and latency with the OCR engine held constant. No API, schema, dependency or setup changes.
+
+### 2026-12-15 | Codex | Reviewed three sample images for Awiros preprocessing
+
+- **Purpose** — Choose an available enhancement method for soft, two-line and heavily pixelated crops.
+- **Changes** — Reviewed `AI Model/awiros_ocr.py` and `AI Model/ocr_engine.py`. Recommend testing the existing luminance CLAHE and mild sharpening as a retry, with a separate two-row layout comparison and a better source frame for extreme pixelation. Investigation only.
+- **Verification** — Confirmed the adapter resizes inputs to 48 pixels high and checked official NAFNet checkpoint listings and LPDGAN training instructions. Visual assessment only. No OCR accuracy test was run.
+- **Handoff** — Compare original and enhanced exact reads with verified labels. No API, schema, dependency or setup changes.
+
+### 2026-12-15 | Codex | Compared enhancement outputs on five plate crops
+
+- **Purpose** — Assess pre-OCR legibility on three user-supplied images.
+- **Changes** — Generated comparison sheets outside the repository. Only this log was edited in the project.
+- **Verification** — Inspected all five crops at matched scale and after the Awiros 48-pixel resize. NAFNet followed by luminance CLAHE and mild sharpening looked clearest on the motorcycle samples. SwinIR real-SR 4x distorted some strokes. Neither severely pixelated crop was readable.
+- **Handoff** — Visual assessment only. Validate whole-plate accuracy with verified transcripts before integration. No API, schema, dependency or setup changes to the project.
+
+### 2026-12-15 | Codex | Compared Awiros OCR on original and enhanced crops
+
+- **Purpose** — Check whether the earlier visual preference survives recognition.
+- **Changes** — Ran the existing `AI Model/awiros_ocr.py` CPU adapter on five crops in five variants. Saved the report and raw results outside the repository. Only this log changed in the project.
+- **Verification** — All 25 reads completed with zero adapter errors. The report contains 25 embedded crops. NAFNet plus CLAHE and sharpening had the highest mean confidence (61.22% versus 60.37% original). The two pixelated plates produced only fragments below 20%. All enhanced green-plate reads agreed, but the original produced a different string with higher confidence.
+- **Handoff** — No verified transcripts for accuracy scoring. Test two-row handling and exact matches before choosing a default. Used an isolated PaddlePaddle 3.3.1 runtime and the referenced PaddleOCR revision dab3fe35. No project API, dependency, schema or setup changes.
+
+### 2026-12-15 | Codex | Synced SAHI and RT-DETRv2-S while preserving local OCR research
+
+- **Purpose** — Integrate the other developer’s changes and preserve both sets of handoff notes.
+- **Changes** — Fast-forwarded main from bdab7a9 to a1fefc6. Retained the five incoming log entries and appended all four local OCR entries in their original order.
+- **Verification** — Verified the merged log against the incoming text and local backup, checked the new model archive against its LFS SHA-256, and confirmed zero divergence from origin/main. Local analysis and untracked file hashes matched their backups.
+- **Handoff** — The incoming requirements include sahi==0.12.8 for sliced detection. Dependency installation and model execution were outside this sync. Low space on D required a separate LFS cache and backup on C for this pull.
+
+### 2026-12-15 | Codex | Reviewed SAHI and RT-DETRv2-S integration before Awiros
+
+- **Purpose** — Identify the common enhancement step after a1fefc6 and check what the existing OCR selection rules would accept.
+- **Changes** — Investigation only. Reviewed detector adapters, training notebooks, comparison scripts and the frame and tracked branches in `AI Model/pipeline.py`. Use native crops after box merging and before Awiros resizing. Frame mode already applies CLAHE and sharpening by default.
+- **Verification** — Parsed ten Python modules, checked archive CRC and confirmed a 640-pixel single-class RT-DETRv2 checkpoint. Replayed 25 saved Awiros outputs through `plate_utils.py`. Zero raw strings passed the current formats and one passed after correction. Replaying `ocr_engine.read_plate_crop` with saved scores selected zero of five retries for each of CLAHE and NAFNet plus CLAHE. Original video and validation artifacts were unavailable for a fresh benchmark.
+- **Handoff** — Check tile-edge crop completeness, tune thresholds by detector, and test row handling and selective enhancement against annotated transcripts. Keep separate experiment outputs. No runtime, schema or setup changes.
+
+### 2026-12-16 | Codex | Assessed plate quality before OCR
+
+- **Purpose** — Determine how to choose enhancement for the crop paths in `AI Model/pipeline.py` and `AI Model/ocr_engine.py` at a1fefc6. Investigation only, no runtime, API, schema or setup changes.
+- **Checks** — Measured grayscale percentile spread, near-white and near-black fractions and Laplacian variance on five saved original crops. Compared with saved Awiros scores. All spreads exceeded 26, including two pixelated crops with confidence under 20%. Their Laplacian variances exceeded the blurred first crop's. The white motorcycle crop had 33.47% near-white pixels with visible strokes.
+- **Handoff** — Check character detail and layout before selecting restoration. Calibrate per-row metrics and retry choices on verified transcripts from separate camera sequences. No fresh inference or threshold tuning.
+
 ### 2026-12-16 | Codex | Validated RT960 and compared three plate detectors
 
 - **Purpose** — Investigate the 15-epoch run in AI Model/rt960_v1 and compare all three detectors without tracking, OCR or slicing.
@@ -124,3 +172,10 @@ Read this log before working on the project. It records changes and findings tha
 - **Changes** — Completed AI Model/output/rt960_sahi_eval/traffic.jsonl. Generated comparison.mp4, frames.csv, validation.csv, controlled.json and rickshaw340.jpg using frame-independent predictions. No tracking or OCR. Reused full-frame predictions, saved validation slices and the first 192 video frames of slices after checking five images and frame 100 against fresh predictions.
 - **Verification** — At confidence 0.10 and IoU 0.50, validation matched 176/425 plates with 27 false positives on full images and 174 with 122 false positives using SAHI. Small matches rose from 26 to 27 of 252. On traffic.mp4, full and sliced predictions yielded 602 and 1,379 boxes. Decoded all 606 rendered frames at 30 FPS. At frame 340 the new checkpoint scored the rickshaw plate 0.077 full and 0.113 sliced.
 - **Handoff** — Keep full-frame inference as baseline. Test targeted slicing and review edge detections before enabling SAHI by default. Traffic counts are unlabeled. The sample is insufficient to estimate rickshaw-wide recall.
+
+### 2026-12-17 | Codex | Merged image enhancement research and RT960 results
+
+- **Purpose** — Preserve both developers’ notes while synchronizing main.
+- **Changes** — Integrated AI_MODEL_ANALYSIS.md and roboflow-class-1-image-ids.txt from a888a2a2. Retained the seven incoming log entries followed by the two local entries from 4ba7b4a9 and the local .gitignore rule for AI Model/rt960_v1/.
+- **Verification** — Compared the combined log with the complete incoming text plus the local additions relative to a1fefc6b. Both research files match the incoming commit. Git ignores latest.pt.
+- **Handoff** — This merge changes documentation, research data and ignore rules only. The OCR runtime is unchanged.

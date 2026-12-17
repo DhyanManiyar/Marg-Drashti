@@ -7,7 +7,7 @@ import TrajectoryQuery from "./views/TrajectoryQuery";
 import Analytics from "./views/Analytics";
 import Alerts from "./views/Alerts";
 import Control from "./views/Control";
-import Scanner from "./views/Scanner";
+import Scanner from "./views/ScannerWorkspace";
 import { INITIAL_ALERTS, BLACKLIST } from "./data/mock";
 import type { BlacklistEntry, AlertItem } from "./data/mock";
 import * as api from "./services/api";
@@ -16,7 +16,7 @@ type View = "landing" | "live" | "trajectory" | "analytics" | "alerts" | "contro
 
 const VIEW_TITLES: Record<Exclude<View, "landing">, { title: string; subtitle: string }> = {
   live: { title: "Live Surveillance Map", subtitle: "Real-time ANPR network · Ahmedabad, Gujarat" },
-  scanner: { title: "ANPR Live Scanner", subtitle: "Real plate recognition · Powered by PlateRecognizer API" },
+  scanner: { title: "ANPR Scanner", subtitle: "Video analysis and image recognition" },
   trajectory: { title: "Trajectory Query", subtitle: "Single-plate reconstruction across distributed cameras" },
   analytics: { title: "Traffic Analytics", subtitle: "City-wide flow analysis and congestion intelligence" },
   alerts: { title: "Alert Console", subtitle: "Active incidents, resolved events, and anomaly log" },

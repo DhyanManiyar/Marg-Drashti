@@ -195,3 +195,21 @@ Read this log before working on the project. It records changes and findings tha
 ### 2026-12-16 | Codex | Shared scanner planning and sync notes
 
 - Included the two previously uncommitted entries in DEVELOPMENT_LOG.md. Verified main matched origin/main at e644b32 and the diff only appended notes. Git whitespace checks passed. No setup or runtime changes.
+
+### 2026-12-16 | Codex | Reviewed RT960 crop selection before Awiros
+
+- **Purpose** — Assess the OCR implications of 4ba7b4a. Reviewed AI Model/{process_video,rtdetr_detector,sliced_detector,pipeline,awiros_ocr}.py at 142548c. Frame mode enhances and reads each nonempty box by default.
+- **Checks** — Recomputed full vs sliced precision (86.70% vs 58.78%) and recall (41.41% vs 40.94%) from reported counts. Of 249 full-frame misses, 184 were below 5% image width. The local checkout lacks the RT960 weights and paired evaluation outputs. No new inference.
+- **Handoff** — Compare full-frame crops with targeted slice rescues using verified transcripts. Measure false reads on non-plates and exact matches on fixed crops before selecting restoration. Analysis only, no code, API, schema or setup changes.
+
+### 2026-12-17 | Codex | Assessed RT960 and SAHI impact on video scanner
+
+- **Purpose** — Translate the detector-only results in 4ba7b4a into scanner requirements. Reviewed src/views/Scanner.tsx and AI Model/{process_video,sliced_detector,pipeline,database}.py. No runtime changes.
+- **Verification** — GitHub main matched local 142548c. Recomputed 95 additional validation false positives and two fewer matches with SAHI. The unlabeled clip yielded 2.29 times as many boxes, potentially increasing frame-mode OCR calls. No paired artifacts or RT960 weights here to measure OCR quality or latency.
+- **Handoff** — Prefer full frames for the first RT960 integration. Separate frame detections from grouped OCR strings and human decisions. Test targeted retries with timestamped crops and verified transcripts before enabling automatic alerts.
+### 2026-12-17 | Codex | Added scanner video replay and upload preview
+
+- **Purpose** — Add video analysis alongside image scanning in src/App.tsx and src/views/{ScannerWorkspace,VideoAnalysis}.tsx. src/services/videoAnalysis.ts accepts timestamped batches and updates by stable detection ID.
+- **Data** — src/data/traffic.json contains 644 frame_plates.db observations. Used AI Model/runs/detect/predict-2/traffic.avi (606 frames at 30 fps, 3840x2160) for the 720p traffic.mp4 and traffic-crops.jpg atlas, 16 columns of 112x56 tiles in row order. Checked sampled frame and crop alignment. Original crop paths were absent. Blue labels are embedded. No fresh inference or RT960 attribution.
+- **Checks** — Vite build passed. Headless Chrome checked playback, search, seek to frame 51, all 644 rows, 414 invalid-format CSV rows, upload isolation and switching to image scanning. TypeScript reports 35 existing errors across CityMap, localAnpr, Alerts and Scanner, none in changed files.
+- **Handoff** — Uploads stay in browser preview. Connect a video worker to the source subscription for RT960 and Awiros. Grouping uses exact plate strings. Review is based on format only. Replay data is packaged with the client, review suitability before public deployment.

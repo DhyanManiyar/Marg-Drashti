@@ -1,0 +1,3 @@
+[submodule "AI Model/PaddleOCR"]
+	path = AI Model/PaddleOCR
+	url = https://github.com/PaddlePaddle/PaddleOCR.git

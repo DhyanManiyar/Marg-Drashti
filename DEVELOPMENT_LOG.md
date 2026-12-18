@@ -224,3 +224,43 @@ Read this log before working on the project. It records changes and findings tha
 - **Purpose** — Update src/App.tsx, src/views/TrajectoryQuery.tsx, src/views/TrajectoryFilters.tsx and src/components/LeafletMap.tsx with multi-vehicle search, date and daily time windows, areas, cameras, vehicle and sighting attributes, removable filters, full/matched routes and selectable playback.
 - **Data** — src/services/trajectory.ts isolates synthetic IST dates across three days and matches criteria on individual sightings. Similar search allows one substitution. Playback uses equal steps and the map joins observed points. No Phase 3 integration.
 - **Verification** — Chrome checked wildcard search, an exact second and area, single match, reset, next, playback, pause and yesterday at 1366x768 and 649x544. Disabled external resources in the test so map tiles were not verified. Fixed Leaflet transition error on rapid resets. Production build and diff check passed. TypeScript reports 35 pre-existing issues across CityMap, localAnpr, Alerts and Scanner only.
+
+### 2026-12-17 | Codex | Evaluated OCR enhancement choices for frame mode
+
+- **Purpose** — Compare the incoming image-enhancement research with the current Awiros pipeline before changing defaults.
+- **Checks** — Reviewed AI_MODEL_ANALYSIS.md and AI Model/{pipeline,ocr_engine,awiros_ocr,plate_utils}.py. Sampled 60 evenly spaced indices from 644 sorted JPEG paths under AI Model/output/frame_crops. Ran original and CLAHE/sharpen through the local Awiros CPU model. Replayed both outputs through read_plate_crop. No runtime changes.
+- **Results** — Original, enhanced and retry produced 24, 20 and 26 format matches after correction, with mean confidence 61.62%, 61.96% and 61.85%. Enhancement changed 43 strings, losing six format matches and gaining two. Retry requested 43 second reads and changed four strings. Two padded crops of the same rickshaw at frame 340 produced conflicting strings.
+- **Handoff** — These are unlabeled, potentially repeated frames. Format matches and confidence cannot measure exact accuracy. Compare original-first retry, wider crops and two-row recognition on independently transcribed examples before enabling learned deblurring.
+
+### 2026-12-17 | Codex | Pulled scanner updates and preserved local OCR findings
+
+- **Purpose** — Integrate the scanner changes without losing either contributor’s notes.
+- **Changes** — Fast-forwarded main from e644b328 to ba248b16, including src/App.tsx, scanner views, videoAnalysis.ts and replay assets under src/data. Restored the local OCR entry after the six incoming entries.
+- **Verification** — Compared the merged text with the incoming log plus the local addition from the pre-pull backup. Verified both media files against their Git LFS SHA-256 values.
+- **Handoff** — The local OCR entry and this sync note remain uncommitted. A backup stash is retained. No push was requested.
+
+### 2026-12-17 | Codex | Audited video scanner integration
+
+- **Purpose** — Trace uploaded video handling from ScannerWorkspace and VideoAnalysis to src/services/videoAnalysis.ts and compare with AI Model/pipeline.py and database.py.
+- **Verification** — Read-only comparison matched all 644 replay observations to video 2 in AI Model/frame_plates.db by frame, detection index, time, coordinates, raw and corrected text, format flag and confidence within rounding. There are 230 format matches. Uploads have a blob URL but no subscription or source metadata. The existing python/paddle_anpr_service.py scan route accepts images.
+- **Handoff** — Proposed a job-scoped video worker, incremental SQLite writes and cursor-based result batches with source dimensions and presentation timestamps. Keep replay isolated and use stable detection IDs and crop URLs. Analysis only. No API, runtime or schema changes.
+
+### 2026-12-18 | Codex | Synced trajectory filters and preserved local notes
+
+- **Purpose** — Pull the trajectory update without losing local development history.
+- **Changes** — Fast-forwarded main from ba248b16 to 6ff7a6e9 across src/App.tsx, src/components/LeafletMap.tsx, src/services/trajectory.ts, src/views/TrajectoryFilters.tsx, src/views/TrajectoryQuery.tsx and DEVELOPMENT_LOG.md. Restored three local entries after both incoming entries.
+- **Verification** — Matched the combined log to the complete incoming text plus the local additions after normalizing line endings. The backup file and Git stash agree.
+- **Handoff** — Local notes remain uncommitted. No application tests run for this sync.
+
+### 2026-12-18 | Codex | Audited real ANPR data for scanner and trajectory search
+
+- **Purpose** — Review 6ff7a6e9 in src/views/TrajectoryQuery.tsx, TrajectoryFilters.tsx, src/services/trajectory.ts and src/components/LeafletMap.tsx against ScannerWorkspace, VideoAnalysis and AI Model/{pipeline,database}.py.
+- **Verification** — Read-only queries of AI Model/frame_plates.db found 644 detections with 644 accessible crops, no camera ID or recording start and no absolute timestamps. Among 230 format-valid rows, 94 of 117 distinct strings occur in one frame only. Grouping identical valid strings with gaps up to 0.5 seconds yielded 119 groups, 23 with at least two distinct frames. This measures repetition, not accuracy.
+- **Handoff** — Connect FastAPI and the scanner to saved detections first. Add upload jobs, camera metadata and derived sightings with stable IDs before enabling real map queries. Keep demo data separate. Current clips cannot establish cross-camera travel. Analysis only, no application or database changes.
+
+### 2026-12-18 | Codex | Prepared scanner and trajectory developer handoff
+
+- **Purpose** — Make the local ANPR integration reproducible for the next developer. See ANPR_INTEGRATION_HANDOFF.md for setup, proposed APIs, milestones and acceptance tests.
+- **Changes** — Added .gitmodules for the existing PaddleOCR gitlink. Narrow .gitignore exceptions include AI Model/traffic.mp4 and AI Model/rt960_v1/rtdetrv2_s_960.zip. Packaged the saved scan crops as AI Model/frame_plates_crops.zip. Other footage, training state and output remain ignored.
+- **Verification** — Both detector archives match extracted model files. All 644 archived JPEGs match the database paths and local bytes. Verified SHA-256 values against the three new staged Git LFS pointers and ran git diff --cached --check. No runtime changes or fresh-machine installation tests.
+- **Handoff** — Six files staged locally. Development log edits remain unstaged. Commit and publish to the authorized project repository before expecting another checkout to receive these assets. No push performed.

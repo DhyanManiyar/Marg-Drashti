@@ -24,8 +24,11 @@ logs/
 # Local ANPR output and test footage.
 /AI Model/output/
 /AI Model/traffic*.mp4
+# Original unannotated input for the scanner integration test.
+!/AI Model/traffic.mp4
 /AI Model/.venv/
-/AI Model/rt960_v1/
+/AI Model/rt960_v1/*
+!/AI Model/rt960_v1/rtdetrv2_s_960.zip
 
 # Local ANPR datasets and merged training files
 /Dataset/

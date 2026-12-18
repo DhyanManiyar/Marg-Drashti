@@ -302,3 +302,9 @@ Read this log before working on the project. It records changes and findings tha
 - **Purpose** — Read-only investigation of the running worker, AI Model/{backend/jobs,pipeline,sliced_detector,awiros_ocr}.py and React polling. Preserved the running job and existing changes. No settings or runtime edits.
 - **Checks** — First seven committed 4K frames at 30 fps produced 111 candidates, zero format matches, median box 49 by 24 px. Only 16 boxes scored at least 0.15. Median gap between JPEG writes within a frame was 6.01 s over 104 intervals. Mean completed-frame interval after frame zero was 109.25 s. These are file timing proxies, not isolated inference timings. One thread accounted for nearly all worker CPU. Sampled Vite/API calls returned within 60 ms. At seven committed frames only six were visible because the detection cursor waits for the next presentation timestamp.
 - **Handoff** — D had about 77 MiB free. At initial density the full job could use about 111 MiB in crop allocation alone. Prefer ANPR_OUTPUT on C for future jobs. Benchmark full-frame first, conditional SAHI and batched OCR on labeled clips. Publish provisional results immediately and reconcile end timestamps without dropping boxes. No tracking or accuracy assumptions.
+
+### 2026-12-17 | Codex | ANPR performance handoff for the GTX 1650 developer
+
+- **Purpose** — Transfer the integrated CPU baseline, slowdown evidence and proposed optimization sequence to the next developer.
+- **Changes** — Added ANPR_PERFORMANCE_HANDOFF.md with setup, 15 ordered steps, benchmark design, regression checks and rollback. Added ANPR_AI_PROMPT.md with the same read-only orientation prompt. No runtime or dependency changes.
+- **Verification** — Checked all local Markdown targets, paired code fences, step numbering and prompt equality. No new inference tests. GTX 1650 compatibility, throughput and recognition quality still require measurement on the target laptop.

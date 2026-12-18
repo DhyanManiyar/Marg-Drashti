@@ -1,9 +1,11 @@
-// Adapter boundary for saved detections and future detector/OCR updates.
+// Adapter boundary for saved detections and incremental detector/OCR updates.
 // Times are video seconds, coordinates are xyxy in the source frame.
+
 export interface Detection {
   id: string
   frame: number
   time: number
+  endTime?: number | null
   bbox: number[]
   detConf: number
   raw: string | null
@@ -15,6 +17,9 @@ export interface Detection {
 }
 
 export interface VideoSource {
+  total?: number
+  initialTime?: number
+  id?: string
   name: string
   url: string
   width: number
@@ -29,6 +34,7 @@ export interface VideoSource {
 export const replay: VideoSource = {
   name: "traffic.mp4",
   url: new URL("../data/traffic.mp4", import.meta.url).href,
+  total: 606,
   width: 3840,
   height: 2160,
   fps: 30,
@@ -46,8 +52,8 @@ export const replay: VideoSource = {
     }
   },
 }
-
 // A later OCR result replaces the corresponding box using its stable id.
+
 export function mergeRows(previous: Detection[], batch: Detection[]) {
   const byId = new Map(previous.map((d) => [d.id, d]))
   for (const d of batch) byId.set(d.id, d)
@@ -67,4 +73,3 @@ export function groupRows(rows: Detection[]) {
   }
   return [...groups.values()].reverse()
 }
-

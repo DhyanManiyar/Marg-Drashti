@@ -30,6 +30,19 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      // Camera media must only be read through the loopback API.
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/AI Model/**'] },
+      proxy: {
+        '/api/anpr': {
+          target: 'http://127.0.0.1:8001',
+          bypass(req, res) {
+            if (!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '')) {
+              if (res) res.statusCode = 403
+              return false
+            }
+          },
+        },
+      },
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,

@@ -25,6 +25,8 @@ const VIEW_TITLES: Record<Exclude<View, "landing">, { title: string; subtitle: s
 
 export default function App() {
   const [view, setView] = useState<View>("landing");
+  const [evidence,setEvidence]=useState<import("./services/trajectoryApi").Evidence>()
+  const [realPlate,setRealPlate]=useState<string>()
   const [trackPlate, setTrackPlate] = useState<string | null>(null);
 
   // Blacklist — initialized from localStorage first so user additions persist on refresh
@@ -209,6 +211,9 @@ export default function App() {
             {view === "live" && <LiveMap onNavigateToAlerts={() => setView("alerts")} />}
             {view === "scanner" && (
               <Scanner
+                evidence={evidence}
+                onConsumed={()=>setEvidence(undefined)}
+                viewReal={(plate)=>{setRealPlate(plate);setView("trajectory")}}
                 blacklist={blacklist}
                 onTrackVehicle={(plate) => { setTrackPlate(plate); setView("trajectory"); }}
                 onAddToBlacklist={handleAddToBlacklist}
@@ -224,6 +229,9 @@ export default function App() {
             )}
             {view === "trajectory" && (
               <TrajectoryQuery
+                realPlate={realPlate}
+                onClearReal={()=>setRealPlate(undefined)}
+                onPlay={value=>{setEvidence(value);setView("scanner")}}
                 initialPlate={trackPlate ?? undefined}
                 onClearInitialPlate={() => setTrackPlate(null)}
               />

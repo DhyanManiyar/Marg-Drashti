@@ -1,0 +1,13 @@
+# Direct inference dependencies used for the Windows Python 3.12 CPU smoke test.
+-r requirements.txt
+numpy==2.5.5
+opencv-python==5.1.0.95
+paddleocr==2.10.0
+paddlepaddle==3.3.1
+safetensors==0.8.0
+sahi==0.12.8
+scikit-image==0.26.0
+torch==2.16.0
+torchvision==0.29.2
+transformers==4.57.3
+ultralytics==8.4.245

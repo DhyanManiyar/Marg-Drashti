@@ -59,6 +59,7 @@ def process_video(video_path, detector, ocr, db: PlateDB, *,
                   enhance_crops: bool = True,
                   frame_by_frame: bool = False,
                   show: bool = False,
+                  on_frame=None, cancelled=None,
                   log: Callable[[str], None] = print) -> dict:
     import cv2
 
@@ -104,6 +105,8 @@ def process_video(video_path, detector, ocr, db: PlateDB, *,
             crop_folder = Path(crops_dir) / f"{video_path.stem}_{source_key}"
             crop_folder.mkdir(parents=True, exist_ok=True)
         while True:
+            if cancelled and cancelled():
+                raise InterruptedError("Analysis cancelled")
             ok, frame = cap.read()
             if not ok:
                 break
@@ -111,6 +114,9 @@ def process_video(video_path, detector, ocr, db: PlateDB, *,
             if frame_idx % stride:
                 continue
             time_sec = frame_idx / fps
+            if on_frame:
+                # OpenCV FFmpeg reports the decoded presentation timestamp in milliseconds.
+                time_sec = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
             h, w = frame.shape[:2]
 
             labels = []
@@ -152,6 +158,9 @@ def process_video(video_path, detector, ocr, db: PlateDB, *,
                                                    det_conf, bbox, crop))
                 labels.append((bbox, f"{st.display_text or '...'}  #{st.track_id}"))
 
+            if on_frame:
+                on_frame(frame_idx, time_sec, frame_detections)
+                frame_detections = []
             if agg is not None:
                 finish(agg.expire(frame_idx))
 
@@ -212,7 +221,7 @@ def process_video(video_path, detector, ocr, db: PlateDB, *,
         "recorded_start": recorded_start,
     }
     if frame_by_frame:
-        video_id = db.save_video_results(info, [], frame_detections=frame_detections)
+        video_id = None if on_frame else db.save_video_results(info, [], frame_detections=frame_detections)
         log(f"[done] {n_boxes} frame detections, {n_reads} with OCR text, "
             f"{n_boxes - n_reads} unreadable, {time.time() - started:.1f}s")
         return {"video_id": video_id, "frames_read": frames_read, "frame_detections": n_boxes,

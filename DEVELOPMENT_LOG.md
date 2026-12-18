@@ -264,3 +264,41 @@ Read this log before working on the project. It records changes and findings tha
 - **Changes** — Added .gitmodules for the existing PaddleOCR gitlink. Narrow .gitignore exceptions include AI Model/traffic.mp4 and AI Model/rt960_v1/rtdetrv2_s_960.zip. Packaged the saved scan crops as AI Model/frame_plates_crops.zip. Other footage, training state and output remain ignored.
 - **Verification** — Both detector archives match extracted model files. All 644 archived JPEGs match the database paths and local bytes. Verified SHA-256 values against the three new staged Git LFS pointers and ran git diff --cached --check. No runtime changes or fresh-machine installation tests.
 - **Handoff** — Six files staged locally. Development log edits remain unstaged. Commit and publish to the authorized project repository before expecting another checkout to receive these assets. No push performed.
+
+### 2026-12-17 | Codex | Independently checked the ANPR integration handoff at bbd69d8
+
+- **Purpose** — Assess ANPR_INTEGRATION_HANDOFF.md against AI Model assets, pipeline.py, database.py and scanner and trajectory consumers. GitHub main matched local HEAD. Investigation only.
+- **Verification** — Six hashes and three ZIP CRC checks passed. All 644 replay entries matched SQLite within rounding. All archived JPEGs decoded with expected padded dimensions. Nine crops from frames 2, 102, 340, 553 and 605 matched the original video closely (mean absolute RGB differences 1.33–2.29 / 255). There are 443 frames with boxes, 217 raw format matches and 230 after correction. Exact valid text with 15-frame gaps gave 119 groups, 23 multi-frame, ten with 3+ frames. Frame 553 has two overlapping same-text boxes. No accuracy labels or new inference.
+- **Handoff** — Verify read-only saved job first. Distinguish source modes, progress and committed detection cursors. Deduplicate by distinct frames and test spatial continuity before publishing sightings. Local PaddleOCR submodule uninitialized, inference packages absent from active Python, D drive about 498 MiB free. Keep real trajectories separate from mock data.
+
+### 2026-12-17 | Codex | Milestone 1 — SQLite scanner
+
+- Added AI Model/backend/main.py, test_video_api.py, Vite loopback proxy and src/services/videoApi.ts. Updated videoAnalysis.ts, ScannerWorkspace and VideoAnalysis to separate the FastAPI saved scan, annotated demo and local preview. Initialized pinned PaddleOCR, extracted original JPEGs and created Python 3.12 environment on C. Preserved the previous log entry.
+- Verified read-only video 2 via TestClient including 606 frames, 644 unique detections, 230 format matches, 490 distinct raw strings, every crop, HTTP range and origin rejection. Chrome loaded 3840px original through Vite, sought to 1.703s and opened demo and image views. Initial browser check ran before metadata loaded, reran with metadata wait. Inference dependencies still installing.
+
+### 2026-12-18 | Codex | Milestone 2 — Frame processing jobs
+
+- Added backend/jobs.py and backend/requirements.txt, startup migration and local job storage. Extended pipeline.py with optional per-frame writer, cancellation and decoded presentation times. Added status, presets, history, upload, polling and overlay controls to ScannerWorkspace, VideoAnalysis, videoApi and videoAnalysis. Extracted both RT exports under LocalAppData on C due to limited D space. H.264 MP4 input only. CLI remains separate.
+- test_video_api.UploadJobs passed with injected worker dependencies for six preset/slicing combinations, bad media, duplicate names and runs, cursors, cancellation, empty frames and nullable OCR. FrameStream ran the existing loop over injected variable-time frames with no tracking. Vite build passed. Chrome verified clearing saved observations on local preview and reopening demo. Trained inference and full Python suite pending dependency download.
+
+### 2026-12-18 | Codex | Milestone 3 — Camera registration and visit evidence
+
+- Added backend/sightings.py, schema v2 in jobs startup, camera APIs and CameraSetup.tsx in scanner uploads. Preserved original ISO start, operator source and clock correction snapshot. Grouped exact format-valid text per job using time gap and box continuity, storing first/last UTC, distinct frames, supporting detections, best crop and pending review. Only latest completed run is active.
+- test_video_api.CameraTests passed against isolated synthetic jobs, checking registration and edits, UTC/IST midnight, review persistence, single-frame reads, time and distance splits, missing metadata and superseded recordings. No tracking or historical camera attribution.
+
+### 2026-12-18 | Codex | Milestone 4 — Real trajectory search
+
+- Added backend/search.py, trajectoryApi.ts, RealTrajectory and ReviewVisits. Wired App, ScannerWorkspace, VideoAnalysis, TrajectoryQuery, TrajectoryFilters and LeafletMap for approved active visits, registered locations, source links, disabled unavailable attributes, selectable repeated visits and dashed camera connections. Demo mode remains separate.
+- Isolated SQLite/FastAPI tests passed for synthetic A–B–A, duplicate reprocessing, one-character candidates, wildcard, minimum, score, mismatched area/time events, missing camera and IST midnight. Vite build passed. Chrome showed empty Real mode on normal DB, then approved evidence on an isolated synthetic API, opened a three-visit journey and returned to the correct second A source at 1.7005s. External tiles excluded. No genuine cross-camera validation.
+
+### 2026-12-18 | Codex | Final ANPR validation and local setup
+
+- Pinned API and inference dependencies in AI Model/backend/{requirements,inference}.txt. Added README and backend.smoke, restricted Vite media access and API uploads, added retry and loading states, overlay controls and formatting. Configured Python 3.12.14 and both RT exports on C. Initialized pinned PaddleOCR. D has about 255 MiB free. Output defaults to AI Model/output. Use ANPR_OUTPUT for more space. No staged changes or commits.
+- uv pip check and all 75 Python tests passed. Actual CPU smoke on an H.264 clip containing original frames 102, 340 and 553 exercised the same upload API and Awiros with no tracking. YOLO 7/8, RT640 14/17 and RT960 7/8 boxes with SAHI off/on. All produced text and accessible crop responses. Six jobs mapped to one recording. No full-clip inference benchmark or OCR accuracy measurement.
+- Browser checked saved overlays at 2, 340 and 605. Playwright interception initially dropped the multipart file. A direct Vite upload to isolated FastAPI storage succeeded. Cancelled running YOLO job, uploaded same filename again, observed 3 processed frames and 7 readings, refreshed and reopened via history. Removed temporary browser databases and restored normal server. Vite denied direct SQLite access. Production build and Git whitespace checks passed. Corrected proxy response nullability. TypeScript still reports the same 35 existing errors in CityMap, localAnpr, Alerts and Scanner. No issues in changed files.
+
+### 2026-12-17 | Codex | Diagnosed slow local RT640 and SAHI upload
+
+- **Purpose** — Read-only investigation of the running worker, AI Model/{backend/jobs,pipeline,sliced_detector,awiros_ocr}.py and React polling. Preserved the running job and existing changes. No settings or runtime edits.
+- **Checks** — First seven committed 4K frames at 30 fps produced 111 candidates, zero format matches, median box 49 by 24 px. Only 16 boxes scored at least 0.15. Median gap between JPEG writes within a frame was 6.01 s over 104 intervals. Mean completed-frame interval after frame zero was 109.25 s. These are file timing proxies, not isolated inference timings. One thread accounted for nearly all worker CPU. Sampled Vite/API calls returned within 60 ms. At seven committed frames only six were visible because the detection cursor waits for the next presentation timestamp.
+- **Handoff** — D had about 77 MiB free. At initial density the full job could use about 111 MiB in crop allocation alone. Prefer ANPR_OUTPUT on C for future jobs. Benchmark full-frame first, conditional SAHI and batched OCR on labeled clips. Publish provisional results immediately and reconcile end timestamps without dropping boxes. No tracking or accuracy assumptions.

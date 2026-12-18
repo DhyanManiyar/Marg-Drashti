@@ -8,6 +8,9 @@ const AHM_CENTER: [number, number] = [23.0225, 72.5695];
 export type HeatmapMode = "off" | "congestion" | "speed" | "blacklist" | "density";
 
 interface LeafletMapProps {
+  visits?: import("../services/trajectoryApi").Visit[];
+  selectedVisit?: string;
+  selectVisit?: (id:string)=>void;
   mode?: "live" | "trajectory" | "analytics";
   trajectoryHops?: { cameraId: string; timestamp?: string; confidence?: number; speed?: number }[];
   highlightCameraId?: string;
@@ -300,7 +303,7 @@ function MapAreaController({ selectedArea }: { selectedArea?: AhmedabadArea | nu
 }
 
 export default function LeafletMap({
-  mode = "live",
+  mode = "live", visits, selectedVisit, selectVisit,
   trajectoryHops = [],
   highlightCameraId,
   onCameraClick,
@@ -312,7 +315,7 @@ export default function LeafletMap({
   const camMap = Object.fromEntries(CAMERAS.map(c => [c.id, c]));
   const trajectoryIds = new Set(trajectoryHops.map(h => h.cameraId));
 
-  const pathPoints: [number, number][] = trajectoryHops
+  const pathPoints: [number, number][] = visits ? visits.map(v=>[v.lat,v.lng]) : trajectoryHops
     .map(h => camMap[h.cameraId])
     .filter(Boolean)
     .map(c => [c.lat, c.lng]);
@@ -435,12 +438,24 @@ export default function LeafletMap({
       {mode === "trajectory" && pathPoints.length >= 2 && (
         <>
           <Polyline positions={pathPoints} pathOptions={{ color: "rgba(36,85,232,0.15)", weight: 14, lineCap: "round", lineJoin: "round" }} />
-          <Polyline positions={pathPoints} pathOptions={{ color: "#2455E8", weight: 3.5, lineCap: "round", lineJoin: "round" }} />
+          <Polyline positions={pathPoints} pathOptions={{ dashArray: visits ? "6 8":undefined, color: "#2455E8", weight: 3.5, lineCap: "round", lineJoin: "round" }} />
         </>
       )}
 
       {/* Camera markers */}
-      {CAMERAS.map(cam => {
+      {visits && [...new Set(visits.map(v=>v.camera))].map(id=>{
+        const stops=visits.filter(v=>v.camera===id)
+        const selected=stops.some(v=>v.id===selectedVisit)
+        return <CircleMarker key={id} center={[stops[0].lat,stops[0].lng]} radius={selected?12:8}
+          pathOptions={{color:"white",fillColor:selected?"#112446":"#2455e8",fillOpacity:1}}>
+          <Popup><strong>{stops[0].name}</strong>
+            {stops.map(v=><button key={v.id} className="block py-1 text-blue" onClick={()=>selectVisit?.(v.id)}>
+              {new Date(v.firstUTC).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST
+            </button>)}
+          </Popup>
+        </CircleMarker>
+      })}
+      {!visits && CAMERAS.map(cam => {
         const { radius, pathOptions, hopIndex } = cameraNodeStyle(cam);
         const hop = trajectoryHops.find(h => h.cameraId === cam.id);
         const isInPath = trajectoryIds.has(cam.id);

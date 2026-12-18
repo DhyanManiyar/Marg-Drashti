@@ -20,6 +20,7 @@ import crops from "../data/traffic-crops.jpg"
 function stamp(t: number) {
   return new Date(t * 1000).toISOString().slice(t >= 3600 ? 11 : 14, 23)
 }
+
 function score(n: number | null) {
   return n === null ? "—" : (100 * n).toFixed(1) + "%"
 }
@@ -77,7 +78,13 @@ function download(rows: Detection[]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export default function VideoAnalysis({ file }: { file?: File }) {
+export default function VideoAnalysis({
+  file,
+  remote,
+}: {
+  file?: File
+  remote?: VideoSource
+}) {
   const [local, setLocal] = useState<VideoSource>()
   useEffect(() => {
     if (!file) {
@@ -88,7 +95,7 @@ export default function VideoAnalysis({ file }: { file?: File }) {
     setLocal({ name: file.name, url, width: 0, height: 0, fps: 0 })
     return () => URL.revokeObjectURL(url)
   }, [file])
-  const source = file ? local : replay
+  const source = file ? local : (remote ?? replay)
   return source ? <Session key={source.url} source={source} /> : null
 }
 
@@ -99,8 +106,10 @@ function Session({ source }: { source: VideoSource }) {
   const [selected, select] = useState<string>()
   const [query, search] = useState("")
   const [mode, setMode] = useState("Grouped")
-  const [all, setAll] = useState(false)
+  const [boxes, toggleBoxes] = useState(true)
+  const [all, setAll] = useState(!!source.id)
   const [error, setError] = useState("")
+  const [streamError, streamFail] = useState("")
   const [limit, setLimit] = useState(60)
   const list = useRef<HTMLDivElement>(null)
   const saved = source === replay
@@ -108,7 +117,7 @@ function Session({ source }: { source: VideoSource }) {
     () =>
       source.subscribe?.(
         (batch) => setRows((prev) => mergeRows(prev, batch)),
-        setError,
+        streamFail,
       ),
     [source],
   )
@@ -129,8 +138,8 @@ function Session({ source }: { source: VideoSource }) {
   }, [mode, query, all])
   const frame = Math.floor(time * source.fps + 0.001)
   const seen = useMemo(
-    () => (all ? rows : rows.filter((d) => d.frame <= frame)),
-    [rows, frame, all],
+    () => (all ? rows : rows.filter((d) => d.time <= time + 0.0001)),
+    [rows, time, all],
   )
   const grouped = useMemo(() => groupRows(seen), [seen])
   const review = seen.filter((d) => !d.valid)
@@ -140,23 +149,28 @@ function Session({ source }: { source: VideoSource }) {
       : (mode === "Review" ? review : seen)
           .map((best) => ({ best, count: 1 }))
           .reverse()
-  ).filter(({ best: d }) =>
-    ([d.plate, d.raw].join(" ") || "")
-      .toUpperCase()
-      .includes(query.trim().toUpperCase()),
   )
-  const current = rows.filter((r) => r.frame === frame)
+    .filter(({ best: d }) =>
+      ([d.plate, d.raw].join(" ") || "")
+        .toUpperCase()
+        .includes(query.trim().toUpperCase()),
+    )
+  const current = rows.filter(
+    (r) =>
+      time + 0.0001 >= r.time &&
+      time + 0.0001 < (r.endTime ?? r.time + 1 / source.fps),
+  )
   const active = current.find((r) => r.id === selected) ?? current[0]
   function seek(d: Detection) {
     const el = video.current!
     el.pause()
-    el.currentTime = (d.frame + 0.1) / source.fps
-    setTime(d.frame / source.fps)
+    el.currentTime = d.time + 0.0005
+    setTime(d.time)
     select(d.id)
   }
   const card = "rounded-2xl border border-border bg-white shadow-sm"
   return (
-    <div className="@container min-w-0 flex-1 overflow-auto p-4 text-xs text-navy">
+    <div className="@container min-w-0 min-h-80 flex-1 overflow-auto p-4 text-xs text-navy">
       <div className="mx-auto grid max-w-[1660px] items-start gap-4 @min-[900px]:grid-cols-[minmax(0,1fr)_minmax(340px,34%)]">
         <div className="min-w-0 space-y-4">
           <div className={card + " overflow-hidden"}>
@@ -164,7 +178,11 @@ function Session({ source }: { source: VideoSource }) {
               <Film size={18} className="text-blue" />
               <strong className="truncate text-sm">{source.name}</strong>
               <span className="ml-auto shrink-0 rounded-md bg-blue-light px-2 py-1 font-semibold text-blue">
-                {saved ? "Saved replay" : "Local preview"}
+                {saved
+                  ? "Demo replay"
+                  : source.id
+                    ? "Analysis"
+                    : "Local preview"}
               </span>
             </div>
             <div className="relative bg-navy">
@@ -177,7 +195,10 @@ function Session({ source }: { source: VideoSource }) {
                 className="block w-full"
                 src={source.url}
                 onLoadedMetadata={(e) => {
-                  if (saved) e.currentTarget.currentTime = 3.4
+                  if (source.initialTime != null)
+                    e.currentTarget.currentTime = source.initialTime + 0.0005
+                  else if (saved || source.id === "saved")
+                    e.currentTarget.currentTime = 3.4
                 }}
                 onTimeUpdate={(e) => {
                   if (
@@ -192,27 +213,34 @@ function Session({ source }: { source: VideoSource }) {
                   )
                 }
               />
-              {current.map((d) => {
-                const [x, y, a, b] = d.bbox
-                return (
-                  <button
-                    key={d.id}
-                    aria-label={"Inspect " + d.id}
-                    onClick={() => seek(d)}
-                    className={
-                      "absolute cursor-pointer rounded-sm border-2 " +
-                      (active === d ? "border-yellow-300" : "border-white")
-                    }
-                    style={{
-                      left: (x / source.width) * 100 + "%",
-                      top: (y / source.height) * 100 + "%",
-                      width: ((a - x) / source.width) * 100 + "%",
-                      height: ((b - y) / source.height) * 100 + "%",
-                    }}
-                  />
-                )
-              })}
+              {boxes &&
+                current.map((d) => {
+                  const [x, y, a, b] = d.bbox
+                  return (
+                    <button
+                      key={d.id}
+                      aria-label={"Inspect " + d.id}
+                      title={d.plate ?? "Unreadable"}
+                      onClick={() => seek(d)}
+                      className={
+                        "absolute cursor-pointer rounded-sm border-2 " +
+                        (active === d ? "border-yellow-300" : "border-white")
+                      }
+                      style={{
+                        left: (x / source.width) * 100 + "%",
+                        top: (y / source.height) * 100 + "%",
+                        width: ((a - x) / source.width) * 100 + "%",
+                        height: ((b - y) / source.height) * 100 + "%",
+                      }}
+                    />
+                  )
+                })}
             </div>
+            {streamError && (
+              <p className="p-3 text-red" role="alert">
+                {streamError}
+              </p>
+            )}
             {error && (
               <p role="alert" className="p-4 text-red">
                 {error}
@@ -221,9 +249,22 @@ function Session({ source }: { source: VideoSource }) {
             <div className="flex flex-wrap items-center gap-3 px-4 py-3 text-text-muted">
               <Clock3 size={15} />
               <span className="font-mono">{stamp(time)}</span>
+              {source.id && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={boxes}
+                    onChange={(e) => toggleBoxes(e.target.checked)}
+                  />{" "}
+                  Plate boxes · {source.width}×{source.height}
+                </label>
+              )}
               {saved && (
                 <>
-                  <span>Frame {Math.min(frame, 605)} · 30 fps</span>
+                  <span>
+                    Frame {Math.min(frame, (source.total ?? 1) - 1)} ·{" "}
+                    {source.fps} fps
+                  </span>
                   <span className="ml-auto">
                     Original blue annotations included
                   </span>
@@ -287,11 +328,7 @@ function Session({ source }: { source: VideoSource }) {
             <div className="m-auto max-w-72 p-6 text-center leading-6 text-text-muted">
               <Film className="mx-auto mb-3 text-blue" />
               <strong className="text-navy">Preview only</strong>
-              <p>
-                This video stays in your browser. Detection and OCR for uploads
-                are not connected yet. Open the saved replay to explore
-                readings.
-              </p>
+              <p>This file stays in your browser until you start analysis.</p>
             </div>
           ) : (
             <>

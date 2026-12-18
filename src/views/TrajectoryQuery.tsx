@@ -1,3 +1,4 @@
+import RealTrajectory from "./RealTrajectory"
 import TrajectoryFilters, { action, field } from "./TrajectoryFilters"
 import {
   defaults,
@@ -202,7 +203,20 @@ interface TrajectoryQueryProps {
   onClearInitialPlate?: () => void;
 }
 
-export default function TrajectoryQuery({
+export default function TrajectoryQuery(props:TrajectoryQueryProps & {
+ realPlate?:string;onClearReal:()=>void;onPlay:(v:import('../services/trajectoryApi').Evidence)=>void
+}){
+ const [initial]=useState(props.realPlate)
+ const [real,mode]=useState(!!initial)
+ useEffect(()=>{if(props.realPlate)props.onClearReal()},[props.realPlate,props.onClearReal])
+ return <div className="flex min-w-0 flex-1 flex-col">
+ <div className="flex gap-2 border-b border-border bg-white px-4 py-2 text-xs font-bold">
+ {['Demo','Real'].map((label,i)=><button key={label} aria-pressed={real===!!i} className="cursor-pointer rounded-lg px-4 py-2 aria-pressed:bg-blue-light aria-pressed:text-blue" onClick={()=>mode(!!i)}>{label}</button>)}
+ </div>
+ {real?<RealTrajectory plate={initial} onPlay={props.onPlay}/>:<Demo {...props}/>}</div>
+}
+
+function Demo({
   initialPlate,
   onClearInitialPlate,
 }: TrajectoryQueryProps) {

@@ -12,9 +12,12 @@ import {
 
 export const field =
   "min-w-0 rounded-lg border border-border bg-white px-3 py-2.5 font-medium text-navy focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue-light"
+
 export const action =
   "inline-flex items-center justify-center gap-2 rounded-lg bg-blue px-4 py-2.5 font-semibold text-white hover:brightness-95"
+
 const unique = (xs: string[]) => [...new Set(xs)].sort()
+
 const options = {
   type: unique(VEHICLES.map((v) => v.type)),
   color: unique(VEHICLES.map((v) => v.color)),
@@ -22,6 +25,7 @@ const options = {
   direction: ["NB", "SB", "EB", "WB"],
   status: ["Flagged", "Unflagged"],
 }
+
 const locations = {
   areas: unique(CAMERAS.map((c) => areaOf(c.location))).map((a) => [a, a]),
   cameras: CAMERAS.map((c) => [c.id, c.id + " · " + c.name]),
@@ -31,11 +35,19 @@ export default function TrajectoryFilters({
   value,
   apply,
   count,
+  registered,
 }: {
   value: Filters
   apply: (v: Filters) => void
   count: number
+  registered?: import("../services/trajectoryApi").RegisteredCamera[]
 }) {
+  const available = registered
+    ? {
+        areas: unique(registered.map((c) => c.area)).map((a) => [a, a]),
+        cameras: registered.map((c) => [c.id, c.name + " · " + c.area]),
+      }
+    : locations
   const dialog = useRef<HTMLDialogElement>(null)
   const [f, set] = useState(value)
   const error = validate(f)
@@ -47,7 +59,8 @@ export default function TrajectoryFilters({
           className={field}
           type={type}
           step={type === "time" ? 1 : undefined}
-          min={type === "number" ? 0 : undefined}
+          disabled={!!registered && (key === "minSpeed" || key === "maxSpeed")}
+          min={type === "number" ? (key === "minimum" ? 1 : 0) : undefined}
           max={key === "score" ? 100 : undefined}
           placeholder="Any"
           value={f[key]}
@@ -132,7 +145,7 @@ export default function TrajectoryFilters({
                     {names[k]} · {f[k].length || "Any"}
                   </legend>
                   <div className="h-32 overflow-auto rounded-lg border border-border p-2">
-                    {locations[k].map(([id, label]) => (
+                    {available[k].map(([id, label]) => (
                       <label
                         key={id}
                         className="flex items-center gap-2 rounded p-1.5 font-medium hover:bg-surface"
@@ -157,13 +170,18 @@ export default function TrajectoryFilters({
                 </fieldset>
               ))}
             </div>
-            <h3 className="text-navy">Vehicle & sighting details</h3>
+            <h3 className="text-navy">
+              {registered
+                ? "Only OCR score and sighting count are available for real scans."
+                : "Vehicle & sighting details"}
+            </h3>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {Object.entries(options).map(([key, values]) => (
                 <label key={key} className="grid min-w-0 gap-1.5">
                   {names[(key as keyof Filters)]}
                   <select
                     className={field}
+                    disabled={!!registered}
                     value={f[(key as keyof Filters)]}
                     onChange={(e) => set({ ...f, [key]: e.target.value })}
                   >
